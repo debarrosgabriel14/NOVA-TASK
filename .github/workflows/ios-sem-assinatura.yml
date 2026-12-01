@@ -1,0 +1,21 @@
+name: IPA sem assinatura
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar Flutter 3.50.1
+        run: |
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Compilar e empacotar
+        run: bash tool/ios_sem_assinatura.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-Task-iOS-sem-assinatura
+          path: build/ios/NOVA-Task-sem-assinatura.ipa
+          if-no-files-found: error

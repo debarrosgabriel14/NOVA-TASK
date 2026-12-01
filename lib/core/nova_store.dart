@@ -1,0 +1,300 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import 'local_repository.dart';
+import 'models.dart';
+
+class NovaStore extends ChangeNotifier {
+  NovaStore({LocalRepository? repository, DateTime Function()? now})
+    : _repository = repository ?? PreferencesRepository(),
+      _now = now ?? DateTime.now;
+
+  final LocalRepository _repository;
+  final DateTime Function() _now;
+  List<TaskItem> _tasks = [];
+  List<NoteItem> _notes = [];
+  List<CalendarEvent> _events = [];
+  FocusState _focusState = const FocusState();
+  List<TaskItem> get tasks => List.unmodifiable(_tasks);
+  List<NoteItem> get notes => List.unmodifiable(_notes);
+  List<CalendarEvent> get events => List.unmodifiable(_events);
+  FocusState get focusState => _focusState;
+  bool loading = true;
+  bool isSaving = false;
+  String? storageError;
+  String? unreadableBackup;
+  bool _canWrite = true;
+  bool _disposed = false;
+  bool _initialized = false;
+  int _serial = 0;
+  int _revision = 0;
+  int _savedRevision = 0;
+  int _queuedWrites = 0;
+  Timer? _debounce;
+  Future<void> _pending = Future.value();
+
+  Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+    try {
+      final document = await _repository.read();
+      unreadableBackup = document;
+      if (document != null) _apply(_decode(document));
+      unreadableBackup = null;
+    } catch (_) {
+      _canWrite = false;
+      storageError =
+          'Não foi possível ler os dados locais. Seus dados existentes '
+          'foram preservados. Importe um backup válido para recuperar.';
+    }
+    loading = false;
+    _notify();
+  }
+
+  String _id() {
+    final prefix = _now().microsecondsSinceEpoch;
+    String id;
+    do {
+      id = '$prefix-${_serial++}';
+    } while (_tasks.any((t) => t.id == id) ||
+        _notes.any((n) => n.id == id) ||
+        _events.any((e) => e.id == id));
+    return id;
+  }
+
+  String addTask(String title, {TaskPriority priority = TaskPriority.normal}) {
+    final id = _id();
+    _tasks.add(
+      TaskItem(
+        id: id,
+        title: _title(title),
+        createdAt: _now(),
+        priority: priority,
+      ),
+    );
+    _changed();
+    return id;
+  }
+
+  void toggleTask(String id) {
+    final index = _tasks.indexWhere((t) => t.id == id);
+    if (index < 0) return;
+    _tasks[index] = _tasks[index].copyWith(done: !_tasks[index].done);
+    _changed();
+  }
+
+  void updateTaskTitle(String id, String title) {
+    final index = _tasks.indexWhere((t) => t.id == id);
+    if (index < 0) return;
+    _tasks[index] = _tasks[index].copyWith(title: _title(title));
+    _changed();
+  }
+
+  void deleteTask(String id) {
+    _tasks.removeWhere((t) => t.id == id);
+    _changed();
+  }
+
+  String addNote({String title = 'Sem título', String body = ''}) {
+    if (body.length > 200000) {
+      throw const FormatException(
+        'Nota muito longa (máximo 200 mil caracteres).',
+      );
+    }
+    final id = _id();
+    _notes.insert(
+      0,
+      NoteItem(id: id, title: _title(title), body: body, updatedAt: _now()),
+    );
+    _changed();
+    return id;
+  }
+
+  void updateNote(String id, {String? title, String? body}) {
+    final index = _notes.indexWhere((n) => n.id == id);
+    if (index < 0) return;
+    if (body != null && body.length > 200000) {
+      throw const FormatException(
+        'Nota muito longa (máximo 200 mil caracteres).',
+      );
+    }
+    _notes[index] = _notes[index].copyWith(
+      title: title == null
+          ? null
+          : _title(title.trim().isEmpty ? 'Sem título' : title),
+      body: body,
+      updatedAt: _now(),
+    );
+    _changed();
+  }
+
+  void deleteNote(String id) {
+    _notes.removeWhere((n) => n.id == id);
+    _changed();
+  }
+
+  String addEvent(String title, DateTime date, {String? time}) {
+    if (date.year < 1900 || date.year > 9999) {
+      throw const FormatException('Data fora do intervalo.');
+    }
+    if (time != null && !validTime(time)) {
+      throw const FormatException('Use um horário no formato HH:mm.');
+    }
+    final id = _id();
+    _events.add(
+      CalendarEvent(
+        id: id,
+        title: _title(title),
+        date: DateTime(date.year, date.month, date.day),
+        time: time,
+      ),
+    );
+    _changed();
+    return id;
+  }
+
+  void deleteEvent(String id) {
+    _events.removeWhere((e) => e.id == id);
+    _changed();
+  }
+
+  void setFocusState(FocusState state) {
+    _focusState = state;
+    _changed();
+  }
+
+  static String _title(String text) {
+    final title = text.trim();
+    if (title.isEmpty || title.length > 240) {
+      throw const FormatException('O título deve ter de 1 a 240 caracteres.');
+    }
+    return title;
+  }
+
+  void _changed() {
+    _revision++;
+    if (_canWrite) {
+      isSaving = true;
+      _debounce?.cancel();
+      _debounce = Timer(
+        const Duration(milliseconds: 250),
+        () => unawaited(flush()),
+      );
+    }
+    _notify();
+  }
+
+  /// Flushes pending edits in order. Errors stay visible on [storageError]; the
+  /// in-memory workspace remains usable and can be exported for recovery.
+  Future<void> flush() {
+    _debounce?.cancel();
+    _debounce = null;
+    if (!_canWrite || _revision == _savedRevision) return _pending;
+    final revision = _revision;
+    final document = exportBackup();
+    _queuedWrites++;
+    _pending = _pending.then((_) async {
+      try {
+        await _repository.write(document);
+        _savedRevision = revision;
+        storageError = null;
+      } catch (_) {
+        storageError =
+            'Não foi possível salvar neste dispositivo. Exporte um backup '
+            'antes de fechar e tente salvar novamente.';
+      }
+      _queuedWrites--;
+      isSaving = _queuedWrites > 0 || _debounce != null;
+      _notify();
+    });
+    return _pending;
+  }
+
+  String exportBackup() => const JsonEncoder.withIndent('  ').convert({
+    'schemaVersion': 1,
+    'tasks': _tasks.map((t) => t.toJson()).toList(),
+    'notes': _notes.map((n) => n.toJson()).toList(),
+    'events': _events.map((e) => e.toJson()).toList(),
+    'focus': _focusState.toJson(),
+  });
+
+  /// Import is all-or-nothing: malformed or unsupported data never clears data.
+  Future<void> importBackup(String document) async {
+    final workspace = _decode(document);
+    _apply(workspace);
+    _canWrite = true;
+    unreadableBackup = null;
+    storageError = null;
+    _changed();
+    await flush();
+  }
+
+  static _Workspace _decode(String document) {
+    final dynamic decoded = jsonDecode(document);
+    if (decoded is! Map<String, dynamic> || decoded['schemaVersion'] != 1) {
+      throw const FormatException(
+        'Backup incompatível. É necessário um arquivo NOVA Task versão 1.',
+      );
+    }
+    List<T> readList<T>(
+      String key,
+      T Function(Map<String, dynamic>) fromJson,
+      String Function(T) id,
+    ) {
+      final list = decoded[key];
+      if (list is! List) throw FormatException('Lista "$key" inválida.');
+      final result = <T>[];
+      final ids = <String>{};
+      for (final item in list) {
+        if (item is! Map<String, dynamic>) {
+          throw FormatException('Item inválido em "$key".');
+        }
+        final entry = fromJson(item);
+        if (!ids.add(id(entry))) {
+          throw FormatException('Identificador repetido em "$key".');
+        }
+        result.add(entry);
+      }
+      return result;
+    }
+
+    final focus = decoded['focus'];
+    if (focus is! Map<String, dynamic>) {
+      throw const FormatException('Estado de foco ausente.');
+    }
+    return _Workspace(
+      readList('tasks', TaskItem.fromJson, (TaskItem t) => t.id),
+      readList('notes', NoteItem.fromJson, (NoteItem n) => n.id),
+      readList('events', CalendarEvent.fromJson, (CalendarEvent e) => e.id),
+      FocusState.fromJson(focus),
+    );
+  }
+
+  void _apply(_Workspace value) {
+    _tasks = value.tasks;
+    _notes = value.notes;
+    _events = value.events;
+    _focusState = value.focus;
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    unawaited(flush());
+    super.dispose();
+  }
+}
+
+class _Workspace {
+  const _Workspace(this.tasks, this.notes, this.events, this.focus);
+  final List<TaskItem> tasks;
+  final List<NoteItem> notes;
+  final List<CalendarEvent> events;
+  final FocusState focus;
+}

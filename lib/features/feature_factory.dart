@@ -1,0 +1,64 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/assistant_engine.dart';
+import '../core/focus_controller.dart';
+import '../core/nova_store.dart';
+import '../core/tool_id.dart';
+import 'assistant_tool.dart';
+import 'calculator_tool.dart';
+import 'calendar_tool.dart';
+import 'focus_tool.dart';
+import 'notes_tool.dart';
+import 'tasks_tool.dart';
+
+Widget buildToolContent(
+  ToolId tool, {
+  required NovaStore store,
+  required FocusController focus,
+  required void Function(AssistantReply) onAssistantReply,
+  AssistantService? assistantService,
+}) => AnimatedBuilder(
+  animation: tool == ToolId.focus ? focus : store,
+  builder: (context, _) {
+    final content = switch (tool) {
+      ToolId.tasks => TasksTool(
+        store: store,
+        key: const ValueKey('tasks-tool'),
+      ),
+      ToolId.notes => NotesTool(
+        store: store,
+        key: const ValueKey('notes-tool'),
+      ),
+      ToolId.calculator => const CalculatorTool(
+        key: ValueKey('calculator-tool'),
+      ),
+      ToolId.calendar => CalendarTool(
+        store: store,
+        key: const ValueKey('calendar-tool'),
+      ),
+      ToolId.focus => FocusTool(
+        controller: focus,
+        key: const ValueKey('focus-tool'),
+      ),
+      ToolId.assistant => AssistantTool(
+        store: store,
+        focus: focus,
+        onReply: onAssistantReply,
+        service: assistantService,
+        key: const ValueKey('assistant-tool'),
+      ),
+    };
+    if (tool != ToolId.notes && tool != ToolId.assistant) return content;
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final minHeight = 340.0 * MediaQuery.textScalerOf(context).scale(1);
+        return SingleChildScrollView(
+          child: SizedBox(
+            height: bounds.maxHeight < minHeight ? minHeight : bounds.maxHeight,
+            child: content,
+          ),
+        );
+      },
+    );
+  },
+);

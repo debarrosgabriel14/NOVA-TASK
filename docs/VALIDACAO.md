@@ -1,0 +1,36 @@
+# Validação do NOVA Task 0.1
+
+Verificações realizadas em Windows x64, em 1 de dezembro de 2026.
+
+| Verificação | Resultado |
+| --- | --- |
+| Ambiente | Flutter 3.50.1 estável e Dart 3.14.0 |
+| Dependências | Versões resolvidas em pubspec.lock. O Windows reportou falta de suporte a links simbólicos para projetos com plugins. Os comandos Web e de teste rodaram com as dependências resolvidas e a opção --no-pub. |
+| Análise do código Dart | Nenhum problema encontrado com dart analyze. |
+| Testes automatizados | 26 passaram. Cobrem regras dos comandos, calculadora, recuperação do timer, gravações, importação inválida, mudança de tamanho, minimizar/restaurar e troca de ferramenta. Cada ferramenta foi montada com texto a 130% em duas dimensões de janela. |
+| Web | Compilação release. Teste em Chrome com uma tarefa criada pela interface, recarga e recuperação do registro. O comando de dividir colocou Notas e Calculadora em posições distintas. Layout exercitado em 1280 × 820 e 390 × 800. |
+| Android | APK de desenvolvimento 0.1.0 gerado. Assinatura v2 verificada com apksigner. Requer Android 7.0 (API 24) ou superior. Contém arm64-v8a, armeabi-v7a e x86_64. O emulador API 37 permaneceu offline em duas tentativas. Instalação e execução em Android permanecem sem teste. |
+| Windows via navegador | Iniciador Dart x64 compilado e usado para servir o pacote no endereço local. |
+| Windows nativo | Não compilado. O flutter doctor confirmou que Visual Studio com o compilador C++ não está instalado. |
+| Linux nativo | Código e projeto CMake incluídos. Não compilado nem executado em Linux. |
+| iOS nativo | Projeto Xcode incluído. Nenhuma IPA gerada ou testada. São necessários macOS, Xcode e assinatura apropriada para instalar em aparelho. |
+
+## Roteiro de verificação manual
+
+1. Abrir duas ferramentas, alternar foco, arrastar, redimensionar, minimizar, restaurar e fechar uma janela; confirmar que os dados continuam disponíveis.
+2. Dividir duas ferramentas em tela ampla e reduzir a largura para celular; verificar que os campos continuam acessíveis e não há painéis fora da tela.
+3. Criar/concluir uma tarefa, criar/editar uma nota e adicionar um compromisso; recarregar a aplicação e conferir a persistência.
+4. Calcular `2 + 3 * 4`, `(2 + 3) * 4` e uma divisão por zero; conferir resultados e erro legível.
+5. Iniciar foco, pausar, retomar e reiniciar; colocar o app em segundo plano e conferir o tempo ao retornar.
+6. Enviar `ajuda`, abrir ferramentas pelo assistente, criar conteúdo e testar uma frase não reconhecida; confirmar que não há promessa de IA remota.
+7. Exportar/importar uma cópia de segurança, conferir os dados e rejeitar conteúdo inválido sem apagar os dados atuais.
+
+## Limites de interpretação
+
+- Testes unitários e de widgets não substituem testes em todos os sistemas operacionais.
+- Compilar Web não comprova que os plugins nativos funcionam em Android/iOS/desktop.
+- Um APK compilado não equivale a teste físico nem a pacote pronto para Google Play.
+- A responsividade em uma janela de navegador não comprova comportamento de teclado, acessibilidade e ciclo de vida em todos os aparelhos.
+- Sem uma compilação e assinatura Apple, nenhum arquivo deve ser apresentado como IPA utilizável.
+
+
