@@ -1,24 +1,8 @@
-# NOVA Task
+# NOVA Task 0.3
 
-Versão 0.2. Consulte a [lista das 20 novas funções](docs/NOVIDADES-0.2.md).
+Mini desktop em português para Android, iOS, Windows, Linux e Web. A lista das 14 ferramentas, exemplos de fórmulas e instruções para IA, tradução e sincronização estão no [guia da suíte](docs/SUITE-0.3.md). O [guia da versão 0.2](docs/NOVIDADES-0.2.md) cobre Kanban, busca, notas, agenda e estudos.
 
-MVP de um mini desktop de produtividade em Flutter, em português, com ferramentas locais e janelas internas. Uma base de código atende Android, iOS, Windows, Linux e Web. Os resultados efetivamente verificados nesta entrega estão em [Validação](docs/VALIDACAO.md); projeto de plataforma incluído não significa binário testado naquela plataforma.
-
-## O que o MVP faz
-
-- Abre tarefas, notas, calculadora, calendário, foco e assistente dentro do próprio app.
-- Em telas amplas, permite mover, redimensionar, minimizar, restaurar, fechar e organizar ferramentas lado a lado. Em telas pequenas, prioriza uma ferramenta por vez.
-- Mantém tarefas, notas, compromissos e estado do foco em armazenamento local.
-- Executa comandos internos definidos. O assistente local não usa IA generativa nem envia dados a uma API.
-
-As janelas pertencem ao NOVA Task: ele não controla outros aplicativos do Android, iOS ou computador. Conta, sincronização, notificações do sistema, integração com calendários externos e publicação em lojas não fazem parte desta versão.
-
-## Abrir a versão pronta
-
-Extraia o pacote **NOVA-Task-Web.zip**. No Windows x64, abra **Abrir-NOVA-Task.exe**. Ele serve os arquivos da pasta `web` e abre o aplicativo no navegador padrão. Mantenha a janela do iniciador aberta durante o uso. Em outro sistema com Python 3, consulte o `LEIA-ME.txt` desse pacote. O endereço local fixo conserva o acesso aos dados no mesmo perfil do navegador.
-
-Em **Dados e backup**, use **Copiar backup** para guardar uma cópia em um arquivo JSON. Para restaurá-la, selecione **Importar backup**, cole o conteúdo e confirme a substituição. Em telas pequenas, o botão de grade abre todas as ferramentas.
-
+**Para abrir no Windows sem instalar Flutter**, extraia todo o pacote Web e execute Abrir-NOVA-Task.exe. O iniciador abre uma cópia local no navegador. Para manter seus dados, utilize o mesmo perfil do navegador e endereço. O menu Dados e backup exporta o espaço de trabalho completo, incluindo os novos arquivos. Os backups das versões 0.1 e 0.2 continuam legíveis nesta versão.
 ## Começar pelo código
 
 Instale o [Flutter estável](https://docs.flutter.dev/install), adicione `flutter/bin` ao PATH e abra um terminal na pasta deste projeto, onde está `pubspec.yaml`. Confira a versão usada na entrega em [Validação](docs/VALIDACAO.md). Mantenha `pubspec.lock` para reproduzir as dependências.
@@ -120,48 +104,5 @@ flutter build ipa --release
 ```
 
 Uma IPA sem assinatura/provisionamento adequado não é instalável de forma geral. Este projeto não inclui certificados Apple, perfis ou conta de publicação. Consulte o [guia oficial de distribuição iOS](https://docs.flutter.dev/deployment/ios).
-
-## Usar as ferramentas
-
-Abra uma ferramenta pelo lançador/barra de ferramentas. No computador, arraste a barra de título e use o controle no canto para redimensionar. Minimizar mantém a ferramenta disponível para reabrir; fechar sua janela não apaga os dados da ferramenta. O modo de tela dividida depende de espaço suficiente para os dois painéis.
-
-- **Tarefas:** crie atividades, marque como concluídas e remova o que não precisa mais.
-- **Notas:** crie notas independentes e edite título/conteúdo com salvamento local.
-- **Calendário:** selecione um dia para registrar compromissos. Não há recorrência nem sincronização com Google Calendar/Apple Calendar.
-- **Calculadora:** use operações aritméticas e parênteses; expressões inválidas exibem erro. Não executa código.
-- **Foco:** inicie, pause e reinicie uma sessão. O prazo permite recalcular o tempo ao voltar ao app; não é um serviço de alarme do sistema.
-- **Assistente:** veja `ajuda` para os comandos reconhecidos. Respostas vêm de regras locais, não de um modelo de linguagem.
-
-### Comandos do assistente
-
-| Exemplo | Ação |
-| --- | --- |
-| `ajuda` | Mostra os comandos e os limites do assistente |
-| `abrir tarefas` | Abre a ferramenta de tarefas |
-| `abrir notas e calendário` | Abre as duas ferramentas |
-| `dividir notas e calculadora` | Solicita duas ferramentas lado a lado quando há espaço |
-| `tarefa Estudar matemática` | Cria uma tarefa com esse título |
-| `nota Ideias para meu projeto` | Cria uma nota com esse conteúdo |
-| `foco 25` | Inicia uma nova sessão de 25 minutos |
-| `pausar foco` | Pausa a sessão em andamento |
-| `continuar foco` | Retoma a sessão; após conclusão, inicia a duração selecionada |
-| `calcular (12 + 8) * 3` | Calcula uma expressão aritmética |
-| `resumo` | Conta tarefas pendentes, notas, compromissos e sessões concluídas |
-
-Também pode abrir `calculadora`, `calendário`, `foco` e `assistente`. Os comandos de abertura aceitam nomes com ou sem acento. O timer aceita de 1 a 180 minutos; iniciar `foco N` reinicia o prazo. O comando `resumo` conta registros: não interpreta nem resume o conteúdo das notas. Solicitações fora dessas regras não são executadas.
-
-## Dados, backup e privacidade
-
-Os registros ficam no próprio dispositivo ou no armazenamento do navegador, usando `shared_preferences`. Não há conta, servidor de sincronização, telemetria do produto ou chave de API. O MVP não cifra esses registros e não deve ser tratado como um cofre de dados sensíveis.
-
-`shared_preferences` foi escolhido para manter o protótipo pequeno e portátil. Não oferece as garantias de um banco de dados transacional; o próprio pacote desaconselha seu uso para dados críticos. Para uso real com histórico extenso, substitua a implementação de repositório por uma camada adequada, por exemplo SQLite nas plataformas nativas e uma estratégia Web compatível. [Limitações oficiais do armazenamento](https://pub.dev/packages/shared_preferences).
-
-Desinstalar o app, limpar os dados ou usar navegação privada pode remover os registros. A exportação fornece um documento JSON com tarefas, notas, compromissos e foco. A importação valida o documento antes de substituir o conjunto atual; ela substitui, não mescla, os registros. Faça uma cópia de segurança antes de importar ou apagar dados. Veja [Arquitetura](docs/ARQUITETURA.md) para o contrato de armazenamento e a extensão futura do assistente.
-
-## Organização e verificações
-
-O código é dividido entre núcleo de dados, área de trabalho e ferramentas. Os testes focam regras determinísticas, armazenamento, foco e comportamento da interface. Use `flutter analyze` e `flutter test` ao alterar o projeto e consulte [Validação](docs/VALIDACAO.md) para separar testes executados de plataformas ainda pendentes.
-
-MVP é uma base de desenvolvimento: ele ainda precisa de testes prolongados em aparelhos reais, acessibilidade com leitores de tela, revisão de distribuição/assinatura e estratégia de migração/backup antes de um lançamento público.
 
 

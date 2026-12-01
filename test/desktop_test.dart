@@ -59,11 +59,11 @@ void main() {
       await tester.tap(find.byTooltip('Abrir ferramentas'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.widgetWithText(ListTile, 'Assistente'),
+        find.widgetWithText(ListTile, 'NOVA AI'),
         180,
         scrollable: find.byType(Scrollable).last,
       );
-      await tester.tap(find.widgetWithText(ListTile, 'Assistente'));
+      await tester.tap(find.widgetWithText(ListTile, 'NOVA AI'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Fechar Assistente'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -75,3 +75,4 @@ void main() {
     },
   );
 }
+

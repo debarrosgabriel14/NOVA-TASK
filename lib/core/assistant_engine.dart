@@ -158,9 +158,22 @@ class AssistantEngine implements AssistantService {
     for (final name in input.split(RegExp(r'\s+e\s+|\s*,\s*'))) {
       final tool = const {
         'kanban': ToolId.board,
+        'connect': ToolId.connect,
+        'translate': ToolId.translate,
+        'code': ToolId.code,
+        'files': ToolId.files,
+        'browser': ToolId.browser,
+        'sheets': ToolId.sheets,
+        'docs': ToolId.docs,
         'busca': ToolId.search,
         'agenda': ToolId.agenda,
         'estudos': ToolId.study,
+        'tasks': ToolId.tasks,
+        'notes': ToolId.notes,
+        'calc': ToolId.calculator,
+        'calendar': ToolId.calendar,
+        'focus': ToolId.focus,
+        'ai': ToolId.assistant,
         'tarefas': ToolId.tasks,
         'tarefa': ToolId.tasks,
         'notas': ToolId.notes,
@@ -171,7 +184,7 @@ class AssistantEngine implements AssistantService {
         'foco': ToolId.focus,
         'timer': ToolId.focus,
         'assistente': ToolId.assistant,
-      }[name.trim()];
+      }[name.trim().replaceFirst(RegExp(r'^nova +'), '')];
       if (tool == null) return null;
       if (!result.contains(tool)) result.add(tool);
     }

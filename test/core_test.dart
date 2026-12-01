@@ -28,7 +28,7 @@ void main() {
         'NaN',
         '2x4',
         '10^999',
-        'sqrt(4)',
+        'unknown(4)',
         '2 3',
       ]) {
         expect(
@@ -304,3 +304,4 @@ class _ControlledRepository implements LocalRepository {
     document = value;
   }
 }
+

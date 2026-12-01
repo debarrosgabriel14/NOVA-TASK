@@ -10,6 +10,10 @@ import 'calendar_tool.dart';
 import 'focus_tool.dart';
 import 'notes_tool.dart';
 import 'tasks_tool.dart';
+import 'work_editors.dart';
+import 'browser_tool.dart';
+import 'network_tools.dart';
+import '../core/work_file.dart';
 import 'planning_tools.dart';
 import 'study_tools.dart';
 
@@ -23,6 +27,13 @@ Widget buildToolContent(
   animation: tool == ToolId.focus ? focus : store,
   builder: (context, _) {
     final content = switch (tool) {
+      ToolId.docs => WorkEditor(store, FileKind.document),
+      ToolId.code => WorkEditor(store, FileKind.code),
+      ToolId.sheets => WorkEditor(store, FileKind.sheet),
+      ToolId.files => WorkEditor(store, null),
+      ToolId.browser => const BrowserTool(),
+      ToolId.translate => NetworkTool(ServiceMode.translate, store),
+      ToolId.connect => NetworkTool(ServiceMode.connect, store),
       ToolId.board => BoardTool(store),
       ToolId.search => SearchTool(store),
       ToolId.agenda => AgendaTool(store),
@@ -46,12 +57,32 @@ Widget buildToolContent(
         controller: focus,
         key: const ValueKey('focus-tool'),
       ),
-      ToolId.assistant => AssistantTool(
-        store: store,
-        focus: focus,
-        onReply: onAssistantReply,
-        service: assistantService,
-        key: const ValueKey('assistant-tool'),
+      ToolId.assistant => DefaultTabController(
+        length: 2,
+        child: Column(
+          children: [
+            const TabBar(
+              tabs: [
+                Tab(text: 'Comandos'),
+                Tab(text: 'Modelo IA'),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  AssistantTool(
+                    store: store,
+                    focus: focus,
+                    onReply: onAssistantReply,
+                    service: assistantService,
+                    key: const ValueKey('assistant-tool'),
+                  ),
+                  NetworkTool(ServiceMode.ai, store),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     };
     if (tool != ToolId.notes && tool != ToolId.assistant) return content;

@@ -29,7 +29,7 @@ class _AssistantToolState extends State<AssistantTool> {
   final List<(bool, String)> _messages = [
     (
       false,
-      'Olá! Posso abrir ferramentas, criar tarefas e notas, dividir janelas e iniciar seu foco.\n\nSou um assistente de comandos locais. Não há IA conectada nem envio de dados para uma API.\n\nExperimente: tarefa Revisar meu projeto',
+      'Olá! Posso abrir ferramentas, criar tarefas e notas, dividir janelas e iniciar seu foco.\n\nSou um assistente de comandos locais. Nesta aba, os comandos ficam no dispositivo. Para consultar um modelo configurado, use a aba Modelo IA.\n\nExperimente: tarefa Revisar meu projeto',
     ),
   ];
 

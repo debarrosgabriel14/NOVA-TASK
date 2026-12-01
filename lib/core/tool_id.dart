@@ -9,4 +9,11 @@ enum ToolId {
   search,
   agenda,
   study,
+  connect,
+  translate,
+  code,
+  files,
+  browser,
+  sheets,
+  docs,
 }

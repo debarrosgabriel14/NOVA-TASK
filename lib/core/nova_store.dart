@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'local_repository.dart';
 import 'models.dart';
+import 'work_file.dart';
 
 class NovaStore extends ChangeNotifier {
   NovaStore({LocalRepository? repository, DateTime Function()? now})
@@ -53,6 +54,41 @@ class NovaStore extends ChangeNotifier {
     _notify();
   }
 
+  List<WorkFile> _files = [];
+  List<WorkFile> get files => List.unmodifiable(_files);
+  String createFile(String name, FileKind kind, {String? body}) {
+    final f = WorkFile(
+      _id(),
+      _title(name),
+      kind,
+      body ?? (kind == FileKind.sheet ? '{}' : ''),
+    );
+    WorkFile.fromJson(f.toJson());
+    _files.add(f);
+    _changed();
+    return f.id;
+  }
+
+  void editFile(String id, {String? name, String? body}) {
+    final i = _files.indexWhere((v) => v.id == id);
+    if (i < 0) return;
+    final prev = _files[i];
+    final f = WorkFile(
+      id,
+      name == null ? prev.name : _title(name),
+      prev.kind,
+      body ?? prev.body,
+    );
+    WorkFile.fromJson(f.toJson());
+    _files[i] = f;
+    _changed();
+  }
+
+  void deleteFile(String id) {
+    _files.removeWhere((v) => v.id == id);
+    _changed();
+  }
+
   String _id() {
     final prefix = _now().microsecondsSinceEpoch;
     String id;
@@ -60,7 +96,8 @@ class NovaStore extends ChangeNotifier {
       id = '$prefix-${_serial++}';
     } while (_tasks.any((t) => t.id == id) ||
         _notes.any((n) => n.id == id) ||
-        _events.any((e) => e.id == id));
+        _events.any((e) => e.id == id) ||
+        _files.any((f) => f.id == id));
     return id;
   }
 
@@ -245,6 +282,7 @@ class NovaStore extends ChangeNotifier {
     'notes': _notes.map((n) => n.toJson()).toList(),
     'events': _events.map((e) => e.toJson()).toList(),
     'focus': _focusState.toJson(),
+    'files': _files.map((v) => v.toJson()).toList(),
   });
 
   /// Import is all-or-nothing: malformed or unsupported data never clears data.
@@ -296,6 +334,9 @@ class NovaStore extends ChangeNotifier {
       readList('notes', NoteItem.fromJson, (NoteItem n) => n.id),
       readList('events', CalendarEvent.fromJson, (CalendarEvent e) => e.id),
       FocusState.fromJson(focus),
+      decoded.containsKey('files')
+          ? readList('files', WorkFile.fromJson, (WorkFile f) => f.id)
+          : <WorkFile>[],
     );
   }
 
@@ -304,6 +345,7 @@ class NovaStore extends ChangeNotifier {
     _notes = value.notes;
     _events = value.events;
     _focusState = value.focus;
+    _files = value.files;
   }
 
   void _notify() {
@@ -319,7 +361,8 @@ class NovaStore extends ChangeNotifier {
 }
 
 class _Workspace {
-  const _Workspace(this.tasks, this.notes, this.events, this.focus);
+  const _Workspace(this.tasks, this.notes, this.events, this.focus, this.files);
+  final List<WorkFile> files;
   final List<TaskItem> tasks;
   final List<NoteItem> notes;
   final List<CalendarEvent> events;

@@ -105,6 +105,26 @@ class _Parser {
       }
     }
     _skipSpaces();
+    final word = RegExp(r'[a-zA-Z]+|π').matchAsPrefix(source, index);
+    if (word != null) {
+      index = word.end;
+      final name = word[0]!.toLowerCase();
+      if (name == 'pi' || name == 'π') return math.pi;
+      if (name == 'e') return math.e;
+      if (!_take('(')) throw const FormatException('Use função(valor).');
+      final x = _expression();
+      if (!_take(')')) throw const FormatException('Feche os parênteses.');
+      return _finite(switch (name) {
+        'sin' => math.sin(x),
+        'cos' => math.cos(x),
+        'tan' => math.tan(x),
+        'sqrt' => math.sqrt(x),
+        'ln' => math.log(x),
+        'log' => math.log(x) / math.ln10,
+        'abs' => x.abs(),
+        _ => throw const FormatException('Função desconhecida.'),
+      });
+    }
     final match = RegExp(r'(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?')
         .matchAsPrefix(source, index);
     if (match == null) {

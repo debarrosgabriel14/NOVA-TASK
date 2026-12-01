@@ -364,7 +364,7 @@ class _DesktopShellState extends State<DesktopShell>
           const SizedBox(width: 8),
         ],
         Text(
-          _compact ? 'NOVA Task' : 'Área de trabalho',
+          _compact ? 'NOVA Task' : 'NOVA Desktop',
           style: const TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -379,7 +379,7 @@ class _DesktopShellState extends State<DesktopShell>
           ),
         if (!_compact) const SizedBox(width: 24),
         Tooltip(
-          message: 'Dados armazenados neste dispositivo. Não há sincronização.',
+          message: 'Dados salvos neste dispositivo. Para sincronizar, abra NOVA Connect.',
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
             decoration: BoxDecoration(
@@ -776,7 +776,7 @@ class _DesktopShellState extends State<DesktopShell>
           const Padding(
             padding: EdgeInsets.only(left: 12, right: 8),
             child: Text(
-              'NOVA Task  /  MVP 0.2',
+              'NOVA Task  /  MVP 0.3',
               style: TextStyle(color: Color(0xFFA0AABB), fontSize: 10),
             ),
           ),
@@ -802,7 +802,7 @@ class _DesktopShellState extends State<DesktopShell>
           for (final tool in ToolId.values)
             ListTile(
               leading: Icon(tool.icon, color: tool.color),
-              title: Text(tool.label),
+              title: Text(tool.productName),
               subtitle: Text(tool.caption),
               trailing: const Icon(Icons.arrow_forward_rounded, size: 18),
               onTap: () {

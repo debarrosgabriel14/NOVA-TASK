@@ -226,7 +226,7 @@ class _CalculatorToolState extends State<CalculatorTool> {
         ),
         const SizedBox(height: 12),
         const Text(
-          'Parênteses, potências e porcentagens · Enter para calcular',
+          'Digite sin, cos, tan (radianos), sqrt, log, ln, abs ou pi. Ex.: sqrt(81) + cos(pi). Enter calcula.',
           style: TextStyle(color: novaMuted, fontSize: 10),
         ),
         if (_history.isNotEmpty) ...[
