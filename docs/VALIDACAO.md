@@ -1,5 +1,11 @@
-# Validação do NOVA Task 0.1
+# Validação do NOVA Task 0.2
 
+- 36 testes automatizados passaram. Abrangem a abertura de um backup 0.1, a persistência de etapas e prioridades, o reagendamento e cálculos de estudo, além de layouts compactos com o texto ampliado.
+- A análise do Dart terminou sem problemas. No Chrome foram exercitados a mudança de etapa no Kanban, a busca da tarefa e a média ponderada de duas notas.
+- Web compilada em release. Android compilado como APK de desenvolvimento com assinatura verificada e identificação 0.2.0, build 2. O APK não foi executado em aparelho físico. Os builds nativos de Windows e Linux não foram testados.
+- iOS: [execução da compilação sem assinatura](https://github.com/debarrosgabriel14/NOVA-TASK/actions/runs/46693494527). Execução em iPhone físico não verificada.
+
+## Histórico da versão 0.1
 Verificações realizadas em Windows x64, em 1 de dezembro de 2026.
 
 | Verificação | Resultado |
@@ -32,5 +38,6 @@ Verificações realizadas em Windows x64, em 1 de dezembro de 2026.
 - Um APK compilado não equivale a teste físico nem a pacote pronto para Google Play.
 - A responsividade em uma janela de navegador não comprova comportamento de teclado, acessibilidade e ciclo de vida em todos os aparelhos.
 - Sem uma compilação e assinatura Apple, nenhum arquivo deve ser apresentado como IPA utilizável.
+
 
 
