@@ -1,3 +1,12 @@
+# Validação do NOVA Task 0.3
+
+- Flutter: 53 testes passaram na suíte de regressão e 2 testes adicionais passaram para a prévia de documentos e o guia de tradução. A análise estática do aplicativo terminou sem problemas.
+- Chrome: criação de documento, acesso pelo gerenciador de arquivos, edição após recarregar a página e criação de planilha persistida no navegador.
+- Connect: teste do protocolo com dois clientes e servidor local, verificando autorização, leitura, criação, atualização e recusa de uma revisão antiga. Não foi feito um teste com dois aparelhos físicos nem com um servidor público.
+- Android: APK de desenvolvimento compilado, com assinatura verificada. Sem teste em aparelho físico. Web: compilação release com renderizador incluído e iniciador para Windows. Windows/Linux nativos: sem build verificado.
+- iOS: [compilação para dispositivo, sem assinatura](https://github.com/debarrosgabriel14/NOVA-TASK/actions/runs/46733067583). Teste em iPhone físico não realizado.
+- Rede: sem modelo Ollama ou serviço LibreTranslate provisionado pelo projeto. Não foram testadas respostas reais desses dois provedores neste ambiente.
+
 # Validação do NOVA Task 0.2
 
 - 36 testes automatizados passaram. Abrangem a abertura de um backup 0.1, a persistência de etapas e prioridades, o reagendamento e cálculos de estudo, além de layouts compactos com o texto ampliado.
@@ -38,6 +47,7 @@ Verificações realizadas em Windows x64, em 1 de dezembro de 2026.
 - Um APK compilado não equivale a teste físico nem a pacote pronto para Google Play.
 - A responsividade em uma janela de navegador não comprova comportamento de teclado, acessibilidade e ciclo de vida em todos os aparelhos.
 - Sem uma compilação e assinatura Apple, nenhum arquivo deve ser apresentado como IPA utilizável.
+
 
 
 
