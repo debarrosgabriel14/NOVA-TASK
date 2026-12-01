@@ -263,6 +263,7 @@ class _NetworkState extends State<NetworkTool> {
             children: [
               for (final source in [true, false])
                 DropdownButton<int>(
+                  isExpanded: true,
                   value: source ? from : to,
                   items: [
                     for (var i = 0; i < 3; i++)
