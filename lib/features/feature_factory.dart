@@ -10,6 +10,8 @@ import 'calendar_tool.dart';
 import 'focus_tool.dart';
 import 'notes_tool.dart';
 import 'tasks_tool.dart';
+import 'planning_tools.dart';
+import 'study_tools.dart';
 
 Widget buildToolContent(
   ToolId tool, {
@@ -21,6 +23,10 @@ Widget buildToolContent(
   animation: tool == ToolId.focus ? focus : store,
   builder: (context, _) {
     final content = switch (tool) {
+      ToolId.board => BoardTool(store),
+      ToolId.search => SearchTool(store),
+      ToolId.agenda => AgendaTool(store),
+      ToolId.study => const StudyTool(),
       ToolId.tasks => TasksTool(
         store: store,
         key: const ValueKey('tasks-tool'),

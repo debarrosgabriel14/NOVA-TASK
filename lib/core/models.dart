@@ -6,34 +6,43 @@ class TaskItem {
     required this.title,
     required this.createdAt,
     this.done = false,
+    this.inProgress = false,
     this.priority = TaskPriority.normal,
   });
   final String id;
   final String title;
   final bool done;
+  final bool inProgress;
   final TaskPriority priority;
   final DateTime createdAt;
 
-  TaskItem copyWith({String? title, bool? done, TaskPriority? priority}) =>
-      TaskItem(
-        id: id,
-        title: title ?? this.title,
-        createdAt: createdAt,
-        done: done ?? this.done,
-        priority: priority ?? this.priority,
-      );
+  TaskItem copyWith({
+    String? title,
+    bool? done,
+    bool? inProgress,
+    TaskPriority? priority,
+  }) => TaskItem(
+    id: id,
+    title: title ?? this.title,
+    createdAt: createdAt,
+    done: done ?? this.done,
+    inProgress: (done ?? this.done) ? false : (inProgress ?? this.inProgress),
+    priority: priority ?? this.priority,
+  );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
     'done': done,
+    'inProgress': inProgress,
     'priority': priority.name,
     'createdAt': createdAt.toIso8601String(),
   };
 
   factory TaskItem.fromJson(Map<String, dynamic> json) {
     final priority = json['priority'];
-    if (json['done'] is! bool ||
+    if ((json.containsKey('inProgress') && json['inProgress'] is! bool) ||
+        json['done'] is! bool ||
         !TaskPriority.values.any((p) => p.name == priority)) {
       throw const FormatException('Tarefa inválida no arquivo.');
     }
@@ -41,6 +50,7 @@ class TaskItem {
       id: readText(json, 'id', max: 100),
       title: readText(json, 'title', max: 240),
       done: json['done'] as bool,
+      inProgress: json['done'] == false && json['inProgress'] == true,
       priority: TaskPriority.values.firstWhere((p) => p.name == priority),
       createdAt: readDate(json, 'createdAt'),
     );

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../core/models.dart';
 import '../core/nova_store.dart';
@@ -34,6 +35,99 @@ class _NotesToolState extends State<NotesTool> {
     setState(
       () => _select(widget.store.notes.firstWhere((note) => note.id == id)),
     );
+  }
+
+  void selectNew(String id) =>
+      setState(() => _select(widget.store.notes.firstWhere((n) => n.id == id)));
+  Future<void> noteAction(String action, NoteItem? n) async {
+    final store = widget.store;
+    if (action == 'Modelo de reunião' || action == 'Modelo de estudo') {
+      final meeting = action == 'Modelo de reunião';
+      selectNew(
+        store.addNote(
+          title: meeting ? 'Reunião' : 'Sessão de estudo',
+          body: meeting
+              ? 'Participantes\n\nPauta\n\nDecisões\n\nPróximos passos\n'
+              : 'Tema\n\nObjetivo\n\nConceitos principais\n\nQuestões para revisar\n',
+        ),
+      );
+      return;
+    }
+    if (n == null) return;
+    if (action == 'Duplicar nota') {
+      selectNew(store.addNote(title: n.title, body: n.body));
+    }
+    if (action == 'Copiar texto') {
+      try {
+        await Clipboard.setData(ClipboardData(text: '${n.title}\n\n${n.body}'));
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('Nota copiada.')));
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('A cópia foi bloqueada pelo sistema.'),
+            ),
+          );
+        }
+      }
+    }
+    if (!mounted) return;
+    if (action == 'Modo leitura') {
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(n.title),
+          content: SingleChildScrollView(child: SelectableText(n.body)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Fechar'),
+            ),
+          ],
+        ),
+      );
+    }
+    if (!mounted) return;
+    if (action == 'Linhas em tarefas') {
+      final lines = n.body
+          .split('\n')
+          .map((x) => x.trim())
+          .where((x) => x.isNotEmpty)
+          .toList();
+      if (lines.isEmpty || lines.any((x) => x.length > 240)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Use linhas de 1 a 240 caracteres na nota.'),
+          ),
+        );
+        return;
+      }
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('Criar ${lines.length} tarefa(s)?'),
+          content: const Text('Cada linha da nota será uma nova tarefa.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Criar tarefas'),
+            ),
+          ],
+        ),
+      );
+      if (ok == true && mounted) {
+        for (final line in lines) {
+          store.addTask(line);
+        }
+      }
+    }
   }
 
   Future<void> _delete(NoteItem note) async {
@@ -110,6 +204,23 @@ class _NotesToolState extends State<NotesTool> {
                   color: novaBlue,
                   size: 21,
                 ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Ferramentas da nota',
+                onSelected: (a) => noteAction(a, note),
+                itemBuilder: (_) => [
+                  for (final a in [
+                    'Modelo de reunião',
+                    'Modelo de estudo',
+                    if (note != null) ...[
+                      'Duplicar nota',
+                      'Copiar texto',
+                      'Modo leitura',
+                      'Linhas em tarefas',
+                    ],
+                  ])
+                    PopupMenuItem(value: a, child: Text(a)),
+                ],
               ),
               if (note != null)
                 IconButton(
@@ -194,21 +305,9 @@ class _NotesToolState extends State<NotesTool> {
               ),
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.lock_outline, size: 12, color: novaMuted),
-                const SizedBox(width: 5),
-                const Expanded(
-                  child: Text(
-                    'Salvamento local automático',
-                    style: TextStyle(fontSize: 10, color: novaMuted),
-                  ),
-                ),
-                Text(
-                  '${_body.text.length} caracteres',
-                  style: const TextStyle(fontSize: 10, color: novaMuted),
-                ),
-              ],
+            Text(
+              '${RegExp(r"\S+").allMatches(_body.text).length} palavras · ${_body.text.length} caracteres',
+              style: const TextStyle(fontSize: 10, color: novaMuted),
             ),
           ],
         ],

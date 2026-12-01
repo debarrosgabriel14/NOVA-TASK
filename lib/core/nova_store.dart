@@ -92,6 +92,33 @@ class NovaStore extends ChangeNotifier {
     _changed();
   }
 
+  void setTaskStage(String id, {required bool done, required bool inProgress}) {
+    final i = _tasks.indexWhere((t) => t.id == id);
+    if (i < 0) return;
+    _tasks[i] = _tasks[i].copyWith(done: done, inProgress: inProgress);
+    _changed();
+  }
+
+  void changePriority(String id, TaskPriority priority) {
+    final i = _tasks.indexWhere((t) => t.id == id);
+    if (i < 0) return;
+    _tasks[i] = _tasks[i].copyWith(priority: priority);
+    _changed();
+  }
+
+  void rescheduleEvent(String id, DateTime date) {
+    final i = _events.indexWhere((e) => e.id == id);
+    if (i < 0) return;
+    final e = _events[i];
+    _events[i] = CalendarEvent(
+      id: id,
+      title: e.title,
+      date: DateTime(date.year, date.month, date.day),
+      time: e.time,
+    );
+    _changed();
+  }
+
   void deleteTask(String id) {
     _tasks.removeWhere((t) => t.id == id);
     _changed();

@@ -1,5 +1,7 @@
 # NOVA Task
 
+Versão 0.2. Consulte a [lista das 20 novas funções](docs/NOVIDADES-0.2.md).
+
 MVP de um mini desktop de produtividade em Flutter, em português, com ferramentas locais e janelas internas. Uma base de código atende Android, iOS, Windows, Linux e Web. Os resultados efetivamente verificados nesta entrega estão em [Validação](docs/VALIDACAO.md); projeto de plataforma incluído não significa binário testado naquela plataforma.
 
 ## O que o MVP faz
@@ -161,4 +163,5 @@ Desinstalar o app, limpar os dados ou usar navegação privada pode remover os r
 O código é dividido entre núcleo de dados, área de trabalho e ferramentas. Os testes focam regras determinísticas, armazenamento, foco e comportamento da interface. Use `flutter analyze` e `flutter test` ao alterar o projeto e consulte [Validação](docs/VALIDACAO.md) para separar testes executados de plataformas ainda pendentes.
 
 MVP é uma base de desenvolvimento: ele ainda precisa de testes prolongados em aparelhos reais, acessibilidade com leitores de tela, revisão de distribuição/assinatura e estratégia de migração/backup antes de um lançamento público.
+
 

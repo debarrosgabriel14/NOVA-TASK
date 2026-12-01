@@ -29,7 +29,7 @@ abstract interface class AssistantService {
 class AssistantEngine implements AssistantService {
   static const help =
       'Sou um assistente de comandos locais; não há IA conectada.\n\n'
-      '• abrir tarefas / notas / calculadora / calendário / foco\n'
+      '• abrir tarefas / notas / calculadora / calendário / foco / kanban / busca / agenda / estudos\n'
       '• dividir notas e calculadora\n'
       '• tarefa Estudar matemática\n'
       '• nota Ideias para meu projeto\n'
@@ -157,6 +157,10 @@ class AssistantEngine implements AssistantService {
     final result = <ToolId>[];
     for (final name in input.split(RegExp(r'\s+e\s+|\s*,\s*'))) {
       final tool = const {
+        'kanban': ToolId.board,
+        'busca': ToolId.search,
+        'agenda': ToolId.agenda,
+        'estudos': ToolId.study,
         'tarefas': ToolId.tasks,
         'tarefa': ToolId.tasks,
         'notas': ToolId.notes,
