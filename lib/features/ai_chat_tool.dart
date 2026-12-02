@@ -4,14 +4,15 @@ import '../core/ai_client.dart';
 import '../core/nova_store.dart';
 
 class AiChatTool extends StatefulWidget {
-  const AiChatTool(this.store, {super.key});
+  const AiChatTool(this.store, {super.key, this.client});
   final NovaStore store;
+  final AiClient? client;
   @override
   State<AiChatTool> createState() => _AiChatState();
 }
 
 class _AiChatState extends State<AiChatTool> {
-  final service = AiClient();
+  late final AiClient service;
   final input = TextEditingController();
   final messages = <Map<String, String>>[];
   List<String> models = [];
@@ -21,6 +22,7 @@ class _AiChatState extends State<AiChatTool> {
   @override
   void initState() {
     super.initState();
+    service = widget.client ?? AiClient();
     refresh();
   }
 

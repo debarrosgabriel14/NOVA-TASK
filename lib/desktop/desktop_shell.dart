@@ -776,7 +776,7 @@ class _DesktopShellState extends State<DesktopShell>
           const Padding(
             padding: EdgeInsets.only(left: 12, right: 8),
             child: Text(
-              'NOVA Task  /  Web 0.4',
+              'NOVA Task  /  0.5',
               style: TextStyle(color: Color(0xFFA0AABB), fontSize: 10),
             ),
           ),

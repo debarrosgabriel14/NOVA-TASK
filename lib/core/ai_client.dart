@@ -4,11 +4,37 @@ import 'package:http/http.dart' as http;
 
 /// Only the authenticated NOVA server can select and reach an Ollama endpoint.
 class AiClient {
-  AiClient({http.Client? client, Uri? origin})
+  AiClient({http.Client? client, Uri? origin, this.nativeSession = false})
     : _client = client ?? http.Client(),
       _origin = origin ?? Uri.base;
   final http.Client _client;
   final Uri _origin;
+  final bool nativeSession;
+  String _cookie = '';
+
+  Future<void> login(String username, String password) async {
+    if (!nativeSession ||
+        _origin.scheme != 'https' ||
+        _origin.host.isEmpty ||
+        _origin.userInfo.isNotEmpty) {
+      throw const FormatException('Use um servidor NOVA com HTTPS válido.');
+    }
+    await _request('/api/login', {
+      'username': username,
+      'password': password,
+    }).timeout(const Duration(seconds: 15));
+    if (_cookie.isEmpty) {
+      throw const FormatException('O servidor não criou uma sessão.');
+    }
+  }
+
+  Future<void> logout() async {
+    try {
+      await _request('/api/logout', {}).timeout(const Duration(seconds: 8));
+    } finally {
+      _cookie = '';
+    }
+  }
 
   Future<Map<String, dynamic>> _request(
     String path, [
@@ -18,6 +44,11 @@ class AiClient {
       body == null ? 'GET' : 'POST',
       _origin.resolve(path),
     );
+    request.followRedirects = false;
+    if (nativeSession) {
+      request.headers['Origin'] = _origin.origin;
+      if (_cookie.isNotEmpty) request.headers['Cookie'] = _cookie;
+    }
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
@@ -44,6 +75,12 @@ class AiClient {
             ? data['error'] as String
             : 'Servidor indisponível.',
       );
+    }
+    if (nativeSession && path == '/api/login') {
+      final value = response.headers['set-cookie'] ?? '';
+      final match = RegExp(r'(?:^|,\s*)nova_session=([A-Za-z0-9_-]+)')
+          .firstMatch(value);
+      _cookie = match == null ? '' : 'nova_session=${match.group(1)}';
     }
     return data;
   }
@@ -74,5 +111,8 @@ class AiClient {
     return data['response'] as String;
   }
 
-  void close() => _client.close();
+  void close() {
+    _cookie = '';
+    _client.close();
+  }
 }

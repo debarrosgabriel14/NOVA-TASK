@@ -1,4 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+
+import 'features/mobile_gate.dart';
 
 import 'core/focus_controller.dart';
 import 'core/nova_store.dart';
@@ -8,6 +12,12 @@ import 'desktop/desktop_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    runApp(const MobileGate());
+    return;
+  }
   final store = NovaStore(repository: platformRepository());
   await store.initialize();
   onWebLock(() async {
@@ -18,9 +28,17 @@ Future<void> main() async {
 }
 
 class NovaApp extends StatelessWidget {
-  const NovaApp({super.key, required this.store, required this.focus});
+  const NovaApp({
+    super.key,
+    required this.store,
+    required this.focus,
+    this.onLock,
+    this.username,
+  });
   final NovaStore store;
   final FocusController focus;
+  final VoidCallback? onLock;
+  final String? username;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'NOVA Task',
@@ -86,6 +104,36 @@ class NovaApp extends StatelessWidget {
         waitDuration: Duration(milliseconds: 500),
       ),
     ),
-    home: DesktopShell(store: store, focus: focus),
+    home: username == null
+        ? DesktopShell(store: store, focus: focus)
+        : Scaffold(
+            body: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'NOVA · $username',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: onLock,
+                          icon: const Icon(Icons.lock_outline, size: 16),
+                          label: const Text('Bloquear'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: DesktopShell(store: store, focus: focus),
+                  ),
+                ],
+              ),
+            ),
+          ),
   );
 }

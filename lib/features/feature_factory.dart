@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'ai_chat_tool.dart';
+import 'mobile_ai_tool.dart';
 
 import '../core/assistant_engine.dart';
 import '../core/focus_controller.dart';
@@ -80,9 +81,7 @@ Widget buildToolContent(
                     service: assistantService,
                     key: const ValueKey('assistant-tool'),
                   ),
-                  kIsWeb
-                      ? AiChatTool(store)
-                      : NetworkTool(ServiceMode.ai, store),
+                  kIsWeb ? AiChatTool(store) : MobileAiTool(store),
                 ],
               ),
             ),

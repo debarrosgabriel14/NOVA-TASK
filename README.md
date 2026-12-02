@@ -1,4 +1,6 @@
-# NOVA Task 0.4 · Web com Ollama e modo offline
+# NOVA Task 0.5 · Android e iOS
+
+A atualização 0.5 leva usuário local com senha, dados criptografados e conversa autenticada com Ollama aos aplicativos de celular. Veja o [guia do celular](docs/CELULAR-0.5.md). As ferramentas funcionam offline desde a primeira abertura. A conta do servidor é separada e a IA generativa depende do PC e de HTTPS acessível. O pacote Web entregue anteriormente permanece na versão 0.4.
 
 Mini desktop em português para Android, iOS, Windows, Linux e Web. A lista das 14 ferramentas, exemplos de fórmulas e instruções para IA, tradução e sincronização estão no [guia da suíte](docs/SUITE-0.3.md). O [guia da versão 0.2](docs/NOVIDADES-0.2.md) cobre Kanban, busca, notas, agenda e estudos.
 

@@ -99,7 +99,7 @@ class _AssistantToolState extends State<AssistantTool> {
             const SizedBox(width: 7),
             const Expanded(
               child: Text(
-                      'Comandos locais · funciona offline',
+                'Comandos locais · funciona offline',
                 style: TextStyle(fontSize: 10, color: novaMuted),
               ),
             ),
