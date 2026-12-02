@@ -1,8 +1,8 @@
-# NOVA Task 0.3
+# NOVA Task 0.4 · Web com Ollama e modo offline
 
 Mini desktop em português para Android, iOS, Windows, Linux e Web. A lista das 14 ferramentas, exemplos de fórmulas e instruções para IA, tradução e sincronização estão no [guia da suíte](docs/SUITE-0.3.md). O [guia da versão 0.2](docs/NOVIDADES-0.2.md) cobre Kanban, busca, notas, agenda e estudos.
 
-**Para abrir no Windows sem instalar Flutter**, extraia todo o pacote Web e execute Abrir-NOVA-Task.exe. O iniciador abre uma cópia local no navegador. Para manter seus dados, utilize o mesmo perfil do navegador e endereço. O menu Dados e backup exporta o espaço de trabalho completo, incluindo os novos arquivos. Os backups das versões 0.1 e 0.2 continuam legíveis nesta versão.
+**Para abrir no Windows sem instalar Flutter**, extraia todo o pacote Web 0.4 e execute `Iniciar-local.cmd`. Crie sua conta em `http://localhost:48676`. Para seu domínio, use `Iniciar-com-HTTPS.cmd`. O [guia Web 0.4](docs/WEB-0.4.md) explica login, cópia local criptografada, uso offline, Ollama e `nova-ia.duckdns.org`. O menu Dados e backup permite importar dados das versões anteriores. Esta entrega verifica o build Web; os projetos nativos permanecem no fonte.
 ## Começar pelo código
 
 Instale o [Flutter estável](https://docs.flutter.dev/install), adicione `flutter/bin` ao PATH e abra um terminal na pasta deste projeto, onde está `pubspec.yaml`. Confira a versão usada na entrega em [Validação](docs/VALIDACAO.md). Mantenha `pubspec.lock` para reproduzir as dependências.
@@ -19,23 +19,17 @@ O primeiro preparo precisa de internet para baixar Flutter e dependências. Corr
 
 ### Web
 
-Com Chrome instalado:
+Para compilar, preparar o cache offline e servir com login:
 
 ```sh
-flutter run -d chrome
+flutter build web --release --no-wasm-dry-run --no-web-resources-cdn
+python tool/prepare_web.py
+python tool/web_server.py
 ```
 
-Para compilar e servir uma versão de distribuição:
+Abra `http://localhost:48676` no navegador. O servidor Python fornece as contas e a ponte autenticada para Ollama. Não abra `index.html` diretamente nem use apenas um servidor de arquivos estáticos. A versão 0.4 deve ser servida na raiz do endereço.
 
-```sh
-flutter build web --release --no-web-resources-cdn
-cd build/web
-python -m http.server 8080 --bind 127.0.0.1
-```
-
-Abra `http://localhost:8080` no navegador. Sirva a pasta por HTTP; abrir `index.html` diretamente com `file://` não é o fluxo suportado. Para hospedar em um subdiretório, ajuste `--base-href /seu-caminho/` na compilação. [Guia oficial Web](https://docs.flutter.dev/deployment/web).
-
-Os dados ficam separados por origem do navegador: protocolo, endereço e porta. Acessar `localhost:8080` e `localhost:8081`, usar outro navegador ou limpar os dados do site resulta em armazenamentos diferentes. Esta versão não promete instalação como PWA nem reabertura offline do site sem um cache de aplicação verificado. As ferramentas locais não precisam de uma API depois que a aplicação foi carregada.
+Os dados ficam separados por conta e por origem do navegador (protocolo, endereço e porta). Depois da primeira entrada e do preparo do cache, o mesmo endereço abre offline. Ollama depende do PC ligado. Login não sincroniza dados entre dispositivos. HTTPS confiável é necessário no celular. Consulte os limites e passos no [guia Web](docs/WEB-0.4.md).
 
 ### Android
 
@@ -84,7 +78,7 @@ O bundle x64 fica em `build/linux/x64/release/bundle`; execute `nova_task` dentr
 
 **Para gerar apenas o IPA sem assinatura**, execute `bash tool/ios_sem_assinatura.sh` em um Mac com Xcode e Flutter. O arquivo sai em `build/ios/NOVA-Task-sem-assinatura.ipa`. Esse caminho dispensa certificado e perfil de provisionamento.
 
-**Usando Windows e GitHub Actions:** coloque o conteúdo da pasta `nova_task` na raiz de um repositório seu, incluindo a pasta oculta `.github`, na branch padrão. Abra **Actions → IPA sem assinatura → Run workflow**. Quando a execução terminar com sucesso, baixe **NOVA-Task-iOS-sem-assinatura** em **Artifacts** e extraia o ZIP para obter o IPA. A compilação usa um Mac hospedado. Este fluxo foi preparado no Windows e ainda não foi executado no macOS. Para instalação normal em um iPhone, o app precisa de assinatura aceita pelo aparelho.
+**Usando Windows e GitHub Actions:** coloque o conteúdo da pasta `nova_task` na raiz de um repositório seu, incluindo `.github`. Abra **Actions → IPA sem assinatura → Run workflow**. Depois do sucesso, baixe **NOVA-Task-iOS-sem-assinatura** em **Artifacts**. O fluxo usa um Mac hospedado e foi executado nas versões anteriores; não foi executado para 0.4. Para instalação normal em um iPhone, o app precisa de assinatura aceita pelo aparelho. A versão Web pode ser usada sem IPA.
 
 O build nativo exige **um Mac com Xcode**, ferramentas de linha de comando, suporte iOS e, conforme os plugins/resolução usados, CocoaPods. Windows e Linux não compilam uma IPA utilizável por si só. [Preparação oficial iOS](https://docs.flutter.dev/platform-integration/ios/setup).
 

@@ -1,0 +1,78 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// Only the authenticated NOVA server can select and reach an Ollama endpoint.
+class AiClient {
+  AiClient({http.Client? client, Uri? origin})
+    : _client = client ?? http.Client(),
+      _origin = origin ?? Uri.base;
+  final http.Client _client;
+  final Uri _origin;
+
+  Future<Map<String, dynamic>> _request(
+    String path, [
+    Map<String, dynamic>? body,
+  ]) async {
+    final request = http.Request(
+      body == null ? 'GET' : 'POST',
+      _origin.resolve(path),
+    );
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+    final response = await _client
+        .send(request)
+        .timeout(const Duration(seconds: 190));
+    final bytes = <int>[];
+    await for (final chunk in response.stream.timeout(
+      const Duration(seconds: 190),
+    )) {
+      if (bytes.length + chunk.length > 200000) {
+        throw const FormatException('Resposta muito grande.');
+      }
+      bytes.addAll(chunk);
+    }
+    final data = jsonDecode(utf8.decode(bytes));
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Resposta inválida do servidor.');
+    }
+    if (response.statusCode != 200) {
+      throw FormatException(
+        data['error'] is String
+            ? data['error'] as String
+            : 'Servidor indisponível.',
+      );
+    }
+    return data;
+  }
+
+  Future<List<String>> models() async {
+    final data = await _request('/api/models')
+        .timeout(const Duration(seconds: 12));
+    if (data['models'] is! List) {
+      throw const FormatException('Lista de modelos inválida.');
+    }
+    return (data['models'] as List).whereType<String>().toList();
+  }
+
+  Future<String> chat(
+    List<Map<String, String>> history, {
+    String model = '',
+    String context = '',
+  }) async {
+    final data = await _request('/api/ai', {
+      'messages': history,
+      'model': model,
+      'context': context,
+    });
+    if (data['response'] is! String ||
+        (data['response'] as String).trim().isEmpty) {
+      throw const FormatException('O modelo não retornou texto.');
+    }
+    return data['response'] as String;
+  }
+
+  void close() => _client.close();
+}

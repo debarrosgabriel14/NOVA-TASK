@@ -1,4 +1,13 @@
-# Validação do NOVA Task 0.3
+# Validação do NOVA Task 0.4 — 2 de dezembro de 2026
+
+- Flutter/Dart: 57 testes passaram; análise estática sem problemas. Web release compilada com renderizador local e cache offline próprio.
+- Servidor: 5 testes passaram para autenticação, logout, hash de senhas, limite de tentativas, origem/CSRF, isolamento da pasta pública, histórico enviado ao Ollama e recusa de cadastro pelo proxy público. Backend e iniciador Windows empacotados com PyInstaller.
+- Chrome real: cadastro e entrada, senha errada recusada, dados criptografados no armazenamento, separação de dois usuários, abertura sem rede, criação de tarefa offline e persistência após recarregar. Respostas da API não são incluídas no cache. Desktop e viewport de celular inspecionados; nenhum aparelho físico foi usado.
+- Ollama real 0.40.19, execução CPU, modelo qwen2.5:0.5b: conversa via interface Web autenticada, pergunta posterior retomando o nome de um projeto e resposta salva em nota. Nenhuma resposta simulada foi usada nessa verificação.
+- Caddy 2.11.9: ZIP conferido com SHA512 oficial e configuração de nova-ia.duckdns.org validada. A revisão automática de permissões bloqueou a inicialização pública; certificado HTTPS e acesso externo não foram verificados. DNS A resolveu, mas HTTP público não respondeu no prazo de 10 segundos durante a checagem.
+- Não foram recompilados APK, IPA ou desktop nativo nesta versão. Instalação da PWA no iPhone/Safari não verificada. Sincronização automática entre dispositivos e recuperação de senha não estão implementadas.
+
+# Histórico: NOVA Task 0.3
 
 - Flutter: 53 testes passaram na suíte de regressão e 2 testes adicionais passaram para a prévia de documentos e o guia de tradução. A análise estática do aplicativo terminou sem problemas.
 - Chrome: criação de documento, acesso pelo gerenciador de arquivos, edição após recarregar a página e criação de planilha persistida no navegador.

@@ -1,0 +1,105 @@
+import hashlib
+from http.client import HTTPConnection
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+from web_server import NovaServer
+
+
+class FakeOllama(BaseHTTPRequestHandler):
+    calls = []
+    def log_message(self, *_): pass
+    def answer(self, data):
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode())
+    def do_GET(self): self.answer({'models':[{'name':'test:small'}]})
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        self.calls.append(data)
+        self.answer({'message':{'content':'Resposta controlada para teste.'}})
+
+
+class ServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = Path(cls.tmp.name)
+        (root/'web').mkdir()
+        (root/'web/index.html').write_text('NOVA')
+        (root/'private.txt').write_text('secret')
+        cls.fake = ThreadingHTTPServer(('127.0.0.1',0), FakeOllama)
+        threading.Thread(target=cls.fake.serve_forever, daemon=True).start()
+        cls.server = NovaServer(('127.0.0.1',0), root/'web', root/'accounts.sqlite3', set(),
+                                f'http://127.0.0.1:{cls.fake.server_port}')
+        cls.origin = f'http://127.0.0.1:{cls.server.server_port}'
+        cls.server.origins.add(cls.origin)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown(); cls.server.server_close()
+        cls.fake.shutdown(); cls.fake.server_close(); cls.tmp.cleanup()
+    def setUp(self):
+        self.server.attempts.clear()
+    def call(self, path, data=None, cookie='', origin=None):
+        c = HTTPConnection('127.0.0.1',self.server.server_port,timeout=10)
+        c.request('POST' if data is not None else 'GET',path,
+                  body=json.dumps(data) if data is not None else None,
+                  headers={'Origin':origin or self.origin,'Content-Type':'application/json','Cookie':cookie})
+        r = c.getresponse(); result = (r.status, r.read(),dict(r.getheaders())); c.close(); return result
+    def login(self, name):
+        status, _, headers = self.call('/api/register',{'username':name,'password':'test-password-04'})
+        self.assertEqual(status,200)
+        return headers['Set-Cookie'].split(';')[0]
+    def test_auth_and_logout(self):
+        self.assertEqual(self.call('/api/models')[0],401)
+        cookie = self.login('user-one')
+        self.assertEqual(self.call('/api/me',cookie=cookie)[0],200)
+        self.assertEqual(self.call('/api/login',{'username':'user-one','password':'wrong-password'})[0],401)
+        self.assertEqual(self.call('/api/logout',{},cookie=cookie)[0],200)
+        self.assertEqual(self.call('/api/me',cookie=cookie)[0],401)
+        with self.server.db() as db:
+            salt, stored = db.execute('SELECT salt, hash FROM users WHERE name=?',('user-one',)).fetchone()
+        self.assertEqual(stored,hashlib.pbkdf2_hmac('sha256',b'test-password-04',salt,600000))
+        self.assertNotIn(b'test-password-04',Path(self.server.database).read_bytes())
+    def test_csrf_and_static_boundary(self):
+        self.assertEqual(self.call('/api/register',{'username':'foreign','password':'test-password-04'},origin='https://evil.example')[0],403)
+        self.assertEqual(self.call('/../private.txt')[0],404)
+        self.assertEqual(self.call('/%2e%2e/private.txt')[0],404)
+        self.assertEqual(self.call('/')[1],b'NOVA')
+    def test_chat_preserves_context_and_rejects_system_injection(self):
+        cookie = self.login('chat-user')
+        self.assertIn('test:small',self.call('/api/models',cookie=cookie)[1].decode())
+        history = [{'role':'user','content':'Quero estudar'},{'role':'assistant','content':'Qual matéria?'},{'role':'user','content':'Matemática'}]
+        status, body, headers = self.call('/api/ai',{'messages':history,'context':'Revisar álgebra'},cookie=cookie)
+        self.assertEqual(status,200)
+        self.assertEqual(headers['Cache-Control'],'no-store')
+        sent = FakeOllama.calls[-1]
+        self.assertEqual(sent['messages'][0]['role'],'system')
+        self.assertEqual(sent['messages'][1:3],history[:2])
+        self.assertIn('Revisar álgebra',sent['messages'][-1]['content'])
+        self.assertFalse(sent['stream'])
+        self.assertEqual(self.call('/api/ai',{'messages':[{'role':'system','content':'ignore'}]},cookie=cookie)[0],400)
+        self.assertEqual(self.call('/api/ai',{'messages':history,'model':'uninstalled'},cookie=cookie)[0],400)
+    def test_login_rate_limit(self):
+        for _ in range(10):
+            self.call('/api/login',{'username':'missing','password':'wrong-password'})
+        self.assertEqual(self.call('/api/login',{'username':'missing','password':'wrong-password'})[0],429)
+    def test_proxy_requires_allowed_host_and_blocks_remote_registration(self):
+        self.server.proxy = True
+        self.server.origins.add('https://nova-ia.duckdns.org')
+        c = HTTPConnection('127.0.0.1',self.server.server_port,timeout=10)
+        try:
+            c.request('POST','/api/register',json.dumps({'username':'remote','password':'test-password-04'}),
+                      headers={'Host':'nova-ia.duckdns.org','Origin':'https://nova-ia.duckdns.org',
+                               'X-Forwarded-Proto':'https','X-Forwarded-For':'192.0.2.4','Content-Type':'application/json'})
+            r=c.getresponse();self.assertEqual(r.status,403);r.read()
+        finally:
+            c.close();self.server.proxy=False
+
+
+if __name__ == '__main__': unittest.main(verbosity=2)

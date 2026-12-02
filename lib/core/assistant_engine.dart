@@ -28,7 +28,7 @@ abstract interface class AssistantService {
 
 class AssistantEngine implements AssistantService {
   static const help =
-      'Sou um assistente de comandos locais; não há IA conectada.\n\n'
+      'Esta aba executa comandos locais, mesmo offline. Para conversar com Ollama, use Modelo IA.\n\n'
       '• abrir tarefas / notas / calculadora / calendário / foco / kanban / busca / agenda / estudos\n'
       '• dividir notas e calculadora\n'
       '• tarefa Estudar matemática\n'

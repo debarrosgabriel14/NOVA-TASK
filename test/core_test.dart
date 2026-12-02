@@ -281,7 +281,7 @@ void main() {
         expect(store.tasks.length, 1);
         expect(
           assistant.execute('ajuda', store, focus).message,
-          contains('não há IA conectada'),
+          contains('comandos locais, mesmo offline'),
         );
         focus.dispose();
         await store.flush();
@@ -304,4 +304,3 @@ class _ControlledRepository implements LocalRepository {
     document = value;
   }
 }
-

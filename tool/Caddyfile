@@ -1,0 +1,18 @@
+{
+    admin 127.0.0.1:20194
+}
+
+nova-ia.duckdns.org {
+    encode zstd gzip
+    request_body {
+        max_size 100KB
+    }
+    # Accounts are created only on localhost, never from the internet.
+    @registration path /api/register
+    respond @registration "Crie a conta no PC servidor usando localhost." 403
+    reverse_proxy 127.0.0.1:48676 {
+        transport http {
+            response_header_timeout 200s
+        }
+    }
+}

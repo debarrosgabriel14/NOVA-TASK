@@ -2,12 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/focus_controller.dart';
 import 'core/nova_store.dart';
+import 'core/web_platform.dart'
+    if (dart.library.js_interop) 'core/web_platform_browser.dart';
 import 'desktop/desktop_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final store = NovaStore();
+  final store = NovaStore(repository: platformRepository());
   await store.initialize();
+  onWebLock(() async {
+    await store.flush();
+    if (store.storageError != null) throw StateError(store.storageError!);
+  });
   runApp(NovaApp(store: store, focus: FocusController(store)));
 }
 
