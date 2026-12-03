@@ -103,7 +103,7 @@ void main() {
         requests.add(r);
         expect(r.followRedirects, isFalse);
         expect(r.headers['Origin'], 'https://nova.example');
-        if (r.url.path == '/api/login')
+        if (r.url.path == '/api/login') {
           return http.Response(
             '{"username":"alice"}',
             200,
@@ -112,6 +112,7 @@ void main() {
                   'nova_session=test-session; HttpOnly; Secure; Path=/',
             },
           );
+        }
         expect(r.headers['Cookie'], 'nova_session=test-session');
         return http.Response(
           r.url.path == '/api/models'

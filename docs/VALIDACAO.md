@@ -1,3 +1,12 @@
+# Validação do NOVA Task 0.5 para celular — 3 de dezembro de 2026
+
+- 62 testes automatizados passaram, incluindo criptografia e leitura do cofre, senha incorreta, isolamento de usuários, importação de dados antigos, detecção de adulteração, sessão móvel com cookies, recusa de login por HTTP e layout compacto. Análise Dart sem problemas.
+- Android: APK release compilado, versão 0.5.0/build 5, identificador dev.novatask.nova_task. Assinatura v2 verificada; certificado de desenvolvimento igual ao APK 0.3, permitindo a atualização sobre a instalação anterior quando o sistema aceitar. Não é assinatura de loja.
+- iOS: [compilação no Mac concluída com sucesso](https://github.com/debarrosgabriel14/NOVA-TASK/actions/runs/46979021095), versão 0.5.0, bundle dev.novatask.novaTask, executável ARM64 para iPhoneOS, mínimo iOS 15. Integridade ZIP e frameworks verificados. IPA sem perfil de provisionamento e sem assinatura de distribuição.
+- O emulador Android disponível não concluiu a inicialização e foi encerrado. Não houve teste interativo do APK em emulador nem em aparelho físico. O IPA não foi instalado em iPhone físico.
+- A autenticação móvel com o servidor foi verificada com servidor simulado nos testes. A conversa real com Ollama já foi exercitada na Web 0.4; a ponta móvel real não foi verificada porque o HTTPS público permanece inacessível. Não foi alterada a configuração do roteador nesta atualização.
+- O pacote Web 0.4 não foi recompilado nem substituído. Esta entrega contém APK, IPA, fonte atualizado e guia do celular.
+
 # Validação do NOVA Task 0.4 — 2 de dezembro de 2026
 
 - Flutter/Dart: 57 testes passaram; análise estática sem problemas. Web release compilada com renderizador local e cache offline próprio.
