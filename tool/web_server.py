@@ -58,6 +58,10 @@ class NovaServer(ThreadingHTTPServer):
         with self.db() as db:
             db.execute('CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, salt BLOB, hash BLOB)')
             db.execute('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, name TEXT, expires REAL)')
+            db.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)')
+            db.execute('INSERT OR IGNORE INTO settings VALUES (?, ?)', ('serverId', secrets.token_hex(16)))
+            self.server_id = db.execute('SELECT value FROM settings WHERE key=?', ('serverId',)).fetchone()[0]
+            db.execute('CREATE TABLE IF NOT EXISTS workspaces (name TEXT PRIMARY KEY, revision INTEGER NOT NULL, document TEXT NOT NULL)')
 
     @contextmanager
     def db(self):
@@ -139,15 +143,17 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(401, 'Entre novamente para usar o servidor. Sua cópia local permanece disponível.')
         return row[0]
 
-    def body(self):
+    def body(self, limit=100_000):
         try:
             size = int(self.headers.get('Content-Length', '0'))
         except ValueError:
             size = 0
-        if not 0 < size <= 100_000 or self.headers.get_content_type() != 'application/json':
-            raise ApiError(400, 'Envie uma solicitação JSON de até 100 KB.')
+        if not 0 < size <= limit or self.headers.get_content_type() != 'application/json':
+            raise ApiError(400, 'Solicitação inválida ou acima do limite de tamanho.')
         try:
-            data = json.loads(self.rfile.read(size))
+            def invalid_constant(value):
+                raise ValueError('Non-finite JSON number')
+            data = json.loads(self.rfile.read(size), parse_constant=invalid_constant)
         except (ValueError, UnicodeError):
             raise ApiError(400, 'JSON inválido.') from None
         if not isinstance(data, dict):
@@ -197,12 +203,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             self.checked_origin(mutation=True)
-            data = self.body()
+            # Authenticate before reading a potentially large workspace.
+            name = self.user() if self.path == '/api/workspace' else None
+            data = self.body(8_000_000 if name else 100_000)
             if self.path in ('/api/login', '/api/register'):
                 self.credentials(data, self.path.endswith('register'))
                 return
             self.user()
-            if self.path == '/api/logout':
+            if self.path == '/api/workspace':
+                self.save_workspace(name, data)
+            elif self.path == '/api/logout':
                 with self.server.db() as db:
                     db.execute('DELETE FROM sessions WHERE token=?', (self.token(),))
                 self.respond(200, {'ok': True}, self.cookie('', 0))
@@ -214,6 +224,32 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(e.status, {'error': e.message})
         except (OSError, sqlite3.Error):
             self.respond(500, {'error': 'Não foi possível salvar ou responder. Tente novamente.'})
+
+    def save_workspace(self, name, data):
+        if data.get('username') != name or data.get('serverId') != self.server.server_id:
+            raise ApiError(409, 'A conta conectada mudou. Entre novamente antes de sincronizar.')
+        revision, document = data.get('revision'), data.get('document')
+        if type(revision) is not int or revision < 0 or not isinstance(document, dict) or document.get('schemaVersion') != 1:
+            raise ApiError(400, 'Cópia de sincronização inválida.')
+        for key in ('tasks', 'notes', 'events', 'files'):
+            items = document.get(key)
+            if not isinstance(items, list) or len(items) > 10000:
+                raise ApiError(400, 'Lista inválida ou grande demais.')
+            ids = set()
+            for item in items:
+                if not isinstance(item, dict) or not isinstance(item.get('id'), str) or not 1 <= len(item['id']) <= 100 or item['id'] in ids:
+                    raise ApiError(400, 'Identificador inválido ou repetido.')
+                ids.add(item['id'])
+        # Only shared productivity data is accepted. No local vault/session metadata.
+        clean = {key: document[key] for key in ('schemaVersion', 'tasks', 'notes', 'events', 'files')}
+        with self.server.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute('SELECT revision FROM workspaces WHERE name=?', (name,)).fetchone()
+            if revision != (row[0] if row else 0):
+                raise ApiError(409, 'A cópia mudou em outro dispositivo. Sincronize novamente.')
+            db.execute('INSERT INTO workspaces VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET revision=excluded.revision, document=excluded.document',
+                       (name, revision + 1, json.dumps(clean, ensure_ascii=False, allow_nan=False)))
+        self.respond(200, {'revision': revision + 1, 'username': name, 'serverId': self.server.server_id})
 
     def chat(self, data):
         messages = data.get('messages')
@@ -262,7 +298,13 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith('/api/'):
                 name = self.user()
                 if path == '/api/me':
-                    self.respond(200, {'username': name})
+                    self.respond(200, {'username': name, 'serverId': self.server.server_id})
+                elif path == '/api/workspace':
+                    with self.server.db() as db:
+                        row = db.execute('SELECT revision, document FROM workspaces WHERE name=?', (name,)).fetchone()
+                    self.respond(200, {'username': name, 'serverId': self.server.server_id,
+                                      'revision': row[0] if row else 0,
+                                      'document': json.loads(row[1]) if row else None})
                 elif path == '/api/models':
                     tags = self.server.ollama_json('/api/tags')
                     self.respond(200, {'models': [m['name'] for m in tags.get('models', []) if isinstance(m, dict) and isinstance(m.get('name'), str)]})

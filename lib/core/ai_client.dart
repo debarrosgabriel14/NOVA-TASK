@@ -2,6 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+class ServerException extends FormatException {
+  const ServerException(this.status, String message) : super(message);
+  final int status;
+}
+
 /// Only the authenticated NOVA server can select and reach an Ollama endpoint.
 class AiClient {
   AiClient({http.Client? client, Uri? origin, this.nativeSession = false})
@@ -11,6 +16,10 @@ class AiClient {
   final Uri _origin;
   final bool nativeSession;
   String _cookie = '';
+
+  Future<Map<String, dynamic>> account() => _request('/api/me');
+  Future<Map<String, dynamic>> workspace([Map<String, dynamic>? data]) =>
+      _request('/api/workspace', data);
 
   Future<void> login(String username, String password) async {
     if (!nativeSession ||
@@ -55,12 +64,13 @@ class AiClient {
     }
     final response = await _client
         .send(request)
-        .timeout(const Duration(seconds: 190));
+        .timeout(Duration(seconds: path == '/api/ai' ? 190 : 15));
     final bytes = <int>[];
     await for (final chunk in response.stream.timeout(
-      const Duration(seconds: 190),
+      Duration(seconds: path == '/api/ai' ? 190 : 15),
     )) {
-      if (bytes.length + chunk.length > 200000) {
+      if (bytes.length + chunk.length >
+          (path == '/api/workspace' ? 8000000 : 200000)) {
         throw const FormatException('Resposta muito grande.');
       }
       bytes.addAll(chunk);
@@ -70,7 +80,8 @@ class AiClient {
       throw const FormatException('Resposta inválida do servidor.');
     }
     if (response.statusCode != 200) {
-      throw FormatException(
+      throw ServerException(
+        response.statusCode,
         data['error'] is String
             ? data['error'] as String
             : 'Servidor indisponível.',

@@ -12,12 +12,13 @@
 <main id="login"><section class="card">
 <span class="badge">NOVA / SEU ESPAÇO PESSOAL</span><h1>Ideias, tarefas.<br>Um só lugar.</h1>
 <p>Seu desktop funciona neste dispositivo. Quando seu PC está online, a NOVA IA conversa com você pelo Ollama.</p>
-<form id="auth-form">
-<label for="username">Usuário</label><input id="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[a-z0-9_.\-]{3,32}" placeholder="seu.nome">
+<form id="auth-form" novalidate>
+<label for="username">Usuário</label><input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" aria-describedby="username-help auth-message" placeholder="Ex.: gabriel14">
+<p class="hint" id="username-help">De 3 a 32 letras sem acento, números, ponto, hífen ou _. Maiúsculas são convertidas automaticamente. Não use espaços entre as palavras.</p>
 <label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="Pelo menos 8 caracteres">
 <button id="enter" type="submit">Entrar</button><div class="actions"><button id="register" type="button" class="secondary">Criar conta no PC</button><button id="local" type="button" class="secondary">Entrar localmente</button></div>
 </form><p id="auth-message" role="status" aria-live="polite"></p>
-<p class="hint">A primeira entrada exige o servidor ligado. Depois, a senha desbloqueia sua cópia local criptografada. Não há recuperação de senha nesta versão; guarde backups pelo app.</p>
+<p class="hint">Primeiro acesso? Escolha seu usuário e uma senha e clique em <strong>Criar conta no PC</strong>. A conta Web é separada do perfil local do app de celular e da conta do roteador. Depois, a mesma senha desbloqueia sua cópia local. Não há recuperação de senha nesta versão; guarde backups pelo app.</p>
 <p class="hint" id="offline-state" role="status">Preparando acesso offline…</p>
 </section></main>
 <header id="session" hidden><span id="identity"></span><span id="connection" role="status"></span><button id="lock" type="button">Sair / bloquear</button></header>

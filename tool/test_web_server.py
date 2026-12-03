@@ -101,5 +101,38 @@ class ServerTests(unittest.TestCase):
         finally:
             c.close();self.server.proxy=False
 
+    def test_workspace_isolation_revision_and_persistence(self):
+        self.assertEqual(self.call('/api/workspace')[0], 401)
+        alice = self.login('sync-alice')
+        bob = self.login('sync-bob')
+        identity = json.loads(self.call('/api/me', cookie=alice)[1])
+        empty = json.loads(self.call('/api/workspace', cookie=alice)[1])
+        self.assertIsNone(empty['document'])
+        doc = {'schemaVersion': 1, 'tasks': [{'id': 't1', 'title': 'Tarefa privada'}],
+               'notes': [], 'events': [], 'files': []}
+        payload = {**identity, 'revision': 0, 'document': doc}
+        self.assertEqual(self.call('/api/workspace', payload, cookie=alice)[0], 200)
+        self.assertEqual(self.call('/api/workspace', payload, cookie=alice)[0], 409)
+        self.assertEqual(self.call('/api/workspace', payload, cookie=bob)[0], 409)
+        self.assertEqual(self.call('/api/workspace', payload, cookie=alice, origin='https://evil.example')[0], 403)
+        remote = json.loads(self.call('/api/workspace', cookie=alice)[1])
+        self.assertEqual(remote['revision'], 1)
+        self.assertEqual(remote['document'], doc)
+        self.assertIsNone(json.loads(self.call('/api/workspace', cookie=bob)[1])['document'])
+        # A second server object sees the same persistent account document/ID.
+        other = NovaServer(('127.0.0.1', 0), self.server.web, self.server.database, set())
+        try:
+            self.assertEqual(other.server_id, identity['serverId'])
+            with other.db() as db:
+                self.assertEqual(json.loads(db.execute('SELECT document FROM workspaces WHERE name=?', ('sync-alice',)).fetchone()[0]), doc)
+        finally:
+            other.server_close()
+        payload['revision'] = 1
+        payload['document']['tasks'].append({'id': 't1'})
+        self.assertEqual(self.call('/api/workspace', payload, cookie=alice)[0], 400)
+        self.assertEqual(json.loads(self.call('/api/workspace', cookie=alice)[1])['revision'], 1)
+        payload['document']['tasks'] = [{'id': 't2', 'title': 'X' * 110000}]
+        self.assertEqual(self.call('/api/workspace', payload, cookie=alice)[0], 200)
+
 
 if __name__ == '__main__': unittest.main(verbosity=2)

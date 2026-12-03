@@ -8,6 +8,9 @@ external JSPromise<JSString> _read();
 external JSPromise<JSAny?> _write(JSString value);
 @JS('novaFlush')
 external set _onLock(JSFunction value);
+@JS('novaUsername')
+external JSString? get _username;
+String webUsername() => _username?.toDart ?? '';
 
 class VaultRepository implements LocalRepository {
   @override

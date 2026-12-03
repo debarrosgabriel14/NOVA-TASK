@@ -27,12 +27,24 @@
   }
   function busy(value) { for (const el of $('auth-form').elements) el.disabled = value; }
   async function enter(mode) {
-    if (!$('auth-form').reportValidity()) return;
+    // Normalize before validation. Native pattern validation used to reject
+    // uppercase/pasted names before the submit handler could normalize them.
+    const name = $('username').value.trim().toLowerCase(), password = $('password').value;
+    $('username').value = name;
+    $('username').removeAttribute('aria-invalid');
+    $('password').removeAttribute('aria-invalid');
+    if (!/^[a-z0-9_.-]{3,32}$/.test(name)) {
+      $('auth-message').textContent = 'No usuário, use de 3 a 32 letras sem acento, números, ponto, hífen ou _. Exemplo: gabriel14. Não use espaços entre as palavras.';
+      $('username').setAttribute('aria-invalid', 'true'); $('username').focus(); return;
+    }
+    if (password.length < 8 || password.length > 128) {
+      $('auth-message').textContent = 'A senha precisa ter de 8 a 128 caracteres. No primeiro acesso, escolha uma senha e clique em Criar conta no PC.';
+      $('password').setAttribute('aria-invalid', 'true'); $('password').focus(); return;
+    }
     if (!window.isSecureContext || !crypto.subtle) {
       $('auth-message').textContent = 'Abra em localhost no PC ou em HTTPS confiável no celular. Login e modo offline precisam de uma conexão segura.';
       return;
     }
-    const name = $('username').value.trim().toLowerCase(), password = $('password').value;
     busy(true); $('auth-message').textContent = 'Abrindo seu espaço…';
     try {
       // One active desktop per browser origin prevents tabs from overwriting a vault
@@ -70,6 +82,7 @@
         localStorage.setItem(PREFIX + name, JSON.stringify(vault));
       }
       activeKey = key; activeName = name; $('password').value = '';
+      window.novaUsername = name;
       window.novaRead = async () => {
         await pending;
         const saved = JSON.parse(localStorage.getItem(PREFIX + activeName));

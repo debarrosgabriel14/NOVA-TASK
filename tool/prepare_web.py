@@ -1,9 +1,10 @@
 """Run after flutter build web. Cache application files, never API replies."""
 import hashlib
 import json
+import sys
 from pathlib import Path
 
-root = Path(__file__).resolve().parent.parent / 'build/web'
+root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / 'build/web'
 files = sorted(p for p in root.rglob('*') if p.is_file() and p.name not in ('nova-sw.js', 'flutter_service_worker.js') and p.suffix != '.map')
 version = hashlib.sha256(b''.join(hashlib.sha256(p.read_bytes()).digest() for p in files)).hexdigest()[:16]
 urls = ['/' + p.relative_to(root).as_posix() for p in files]

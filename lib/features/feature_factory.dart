@@ -17,6 +17,7 @@ import 'tasks_tool.dart';
 import 'work_editors.dart';
 import 'browser_tool.dart';
 import 'network_tools.dart';
+import 'connect_tool.dart';
 import '../core/work_file.dart';
 import 'planning_tools.dart';
 import 'study_tools.dart';
@@ -37,7 +38,7 @@ Widget buildToolContent(
       ToolId.files => WorkEditor(store, null),
       ToolId.browser => const BrowserTool(),
       ToolId.translate => NetworkTool(ServiceMode.translate, store),
-      ToolId.connect => NetworkTool(ServiceMode.connect, store),
+      ToolId.connect => ConnectTool(store),
       ToolId.board => BoardTool(store),
       ToolId.search => SearchTool(store),
       ToolId.agenda => AgendaTool(store),

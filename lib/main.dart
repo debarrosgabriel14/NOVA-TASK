@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
@@ -20,7 +22,9 @@ Future<void> main() async {
   }
   final store = NovaStore(repository: platformRepository());
   await store.initialize();
+  if (kIsWeb) unawaited(store.sync.connectWeb(webUsername()));
   onWebLock(() async {
+    store.sync.disconnect();
     await store.flush();
     if (store.storageError != null) throw StateError(store.storageError!);
   });

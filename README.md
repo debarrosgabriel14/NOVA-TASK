@@ -1,10 +1,13 @@
-# NOVA Task 0.5 · Android e iOS
+# NOVA Task 0.6 · Web, Android e iOS
 
-A atualização 0.5 leva usuário local com senha, dados criptografados e conversa autenticada com Ollama aos aplicativos de celular. Veja o [guia do celular](docs/CELULAR-0.5.md). As ferramentas funcionam offline desde a primeira abertura. A conta do servidor é separada e a IA generativa depende do PC e de HTTPS acessível. O pacote Web entregue anteriormente permanece na versão 0.4.
+A versão 0.6 corrige a validação do login Web e conecta tarefas, notas, arquivos e calendário à conta do servidor do PC. Consulte o [guia de sincronização](docs/SINCRONIZACAO-0.6.md) e os [resultados de validação](docs/VALIDACAO-0.6.md).
 
-Mini desktop em português para Android, iOS, Windows, Linux e Web. A lista das 14 ferramentas, exemplos de fórmulas e instruções para IA, tradução e sincronização estão no [guia da suíte](docs/SUITE-0.3.md). O [guia da versão 0.2](docs/NOVIDADES-0.2.md) cobre Kanban, busca, notas, agenda e estudos.
+No Web, os dados sincronizam após entrar; no celular, abra **NOVA Connect** e conecte a mesma conta do servidor. As ferramentas continuam locais sem internet. O PC precisa estar ligado e acessível por HTTPS para o celular sincronizar. A sincronização não exige Ollama; a conversa generativa da NOVA IA exige.
 
-**Para abrir no Windows sem instalar Flutter**, extraia todo o pacote Web 0.4 e execute `Iniciar-local.cmd`. Crie sua conta em `http://localhost:48676`. Para seu domínio, use `Iniciar-com-HTTPS.cmd`. O [guia Web 0.4](docs/WEB-0.4.md) explica login, cópia local criptografada, uso offline, Ollama e `nova-ia.duckdns.org`. O menu Dados e backup permite importar dados das versões anteriores. Esta entrega verifica o build Web; os projetos nativos permanecem no fonte.
+**No Windows, sem instalar Flutter:** extraia o pacote Web 0.6 inteiro e execute `Iniciar-local.cmd`. Crie a conta em `http://localhost:48676`. Para acesso pelo domínio, use `Iniciar-com-HTTPS.cmd` quando o HTTPS público estiver funcionando. Feche o iniciador anterior antes de abrir o novo. Os dados da conta permanecem na pasta local do NOVA.
+
+Mini desktop em português para Android, iOS, Windows, Linux e Web. O [guia da suíte](docs/SUITE-0.3.md) descreve as ferramentas; a sincronização antiga por URL/token foi substituída pelo NOVA Connect autenticado. Os [recursos do celular 0.5](docs/CELULAR-0.5.md) continuam presentes.
+
 ## Começar pelo código
 
 Instale o [Flutter estável](https://docs.flutter.dev/install), adicione `flutter/bin` ao PATH e abra um terminal na pasta deste projeto, onde está `pubspec.yaml`. Confira a versão usada na entrega em [Validação](docs/VALIDACAO.md). Mantenha `pubspec.lock` para reproduzir as dependências.
@@ -80,7 +83,7 @@ O bundle x64 fica em `build/linux/x64/release/bundle`; execute `nova_task` dentr
 
 **Para gerar apenas o IPA sem assinatura**, execute `bash tool/ios_sem_assinatura.sh` em um Mac com Xcode e Flutter. O arquivo sai em `build/ios/NOVA-Task-sem-assinatura.ipa`. Esse caminho dispensa certificado e perfil de provisionamento.
 
-**Usando Windows e GitHub Actions:** coloque o conteúdo da pasta `nova_task` na raiz de um repositório seu, incluindo `.github`. Abra **Actions → IPA sem assinatura → Run workflow**. Depois do sucesso, baixe **NOVA-Task-iOS-sem-assinatura** em **Artifacts**. O fluxo usa um Mac hospedado e foi executado nas versões anteriores; não foi executado para 0.4. Para instalação normal em um iPhone, o app precisa de assinatura aceita pelo aparelho. A versão Web pode ser usada sem IPA.
+**Usando Windows e GitHub Actions:** coloque o conteúdo da pasta `nova_task` na raiz de um repositório seu, incluindo `.github`. Abra **Actions → IPA sem assinatura → Run workflow**. Depois do sucesso, baixe **NOVA-Task-iOS-sem-assinatura** em **Artifacts**. O fluxo usa um Mac hospedado. Consulte a validação da versão para saber quais builds foram verificados. Para instalação normal em um iPhone, o app precisa de assinatura aceita pelo aparelho. A versão Web pode ser usada sem IPA.
 
 O build nativo exige **um Mac com Xcode**, ferramentas de linha de comando, suporte iOS e, conforme os plugins/resolução usados, CocoaPods. Windows e Linux não compilam uma IPA utilizável por si só. [Preparação oficial iOS](https://docs.flutter.dev/platform-integration/ios/setup).
 

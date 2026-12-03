@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
 import 'local_repository.dart';
 import 'models.dart';
 import 'work_file.dart';
+import 'sync_controller.dart';
 
 class NovaStore extends ChangeNotifier {
   NovaStore({LocalRepository? repository, DateTime Function()? now})
@@ -13,6 +15,8 @@ class NovaStore extends ChangeNotifier {
       _now = now ?? DateTime.now;
 
   final LocalRepository _repository;
+  late final SyncController sync = SyncController(this);
+  Map<String, dynamic>? syncCheckpoint;
   final DateTime Function() _now;
   List<TaskItem> _tasks = [];
   List<NoteItem> _notes = [];
@@ -30,6 +34,10 @@ class NovaStore extends ChangeNotifier {
   bool _disposed = false;
   bool _initialized = false;
   int _serial = 0;
+  final String _deviceNonce = List.generate(
+    4,
+    (_) => Random.secure().nextInt(1 << 30).toRadixString(36),
+  ).join();
   int _revision = 0;
   int _savedRevision = 0;
   int _queuedWrites = 0;
@@ -42,7 +50,11 @@ class NovaStore extends ChangeNotifier {
     try {
       final document = await _repository.read();
       unreadableBackup = document;
-      if (document != null) _apply(_decode(document));
+      if (document != null) {
+        _apply(_decode(document));
+        final metadata = (jsonDecode(document) as Map)['_sync'];
+        if (metadata is Map<String, dynamic>) syncCheckpoint = metadata;
+      }
       unreadableBackup = null;
     } catch (_) {
       _canWrite = false;
@@ -93,7 +105,7 @@ class NovaStore extends ChangeNotifier {
     final prefix = _now().microsecondsSinceEpoch;
     String id;
     do {
-      id = '$prefix-${_serial++}';
+      id = '$prefix-$_deviceNonce-${_serial++}';
     } while (_tasks.any((t) => t.id == id) ||
         _notes.any((n) => n.id == id) ||
         _events.any((e) => e.id == id) ||
@@ -257,7 +269,7 @@ class NovaStore extends ChangeNotifier {
     _debounce = null;
     if (!_canWrite || _revision == _savedRevision) return _pending;
     final revision = _revision;
-    final document = exportBackup();
+    final document = exportBackup(includeSync: true);
     _queuedWrites++;
     _pending = _pending.then((_) async {
       try {
@@ -276,14 +288,37 @@ class NovaStore extends ChangeNotifier {
     return _pending;
   }
 
-  String exportBackup() => const JsonEncoder.withIndent('  ').convert({
-    'schemaVersion': 1,
-    'tasks': _tasks.map((t) => t.toJson()).toList(),
-    'notes': _notes.map((n) => n.toJson()).toList(),
-    'events': _events.map((e) => e.toJson()).toList(),
-    'focus': _focusState.toJson(),
-    'files': _files.map((v) => v.toJson()).toList(),
-  });
+  String exportBackup({bool includeSync = false}) =>
+      const JsonEncoder.withIndent('  ').convert({
+        'schemaVersion': 1,
+        'tasks': _tasks.map((t) => t.toJson()).toList(),
+        'notes': _notes.map((n) => n.toJson()).toList(),
+        'events': _events.map((e) => e.toJson()).toList(),
+        'focus': _focusState.toJson(),
+        'files': _files.map((v) => v.toJson()).toList(),
+        if (includeSync && syncCheckpoint != null) '_sync': syncCheckpoint,
+      });
+
+  Map<String, dynamic> sharedDocument() =>
+      (jsonDecode(exportBackup()) as Map<String, dynamic>)..remove('focus');
+
+  static void validateShared(Map<String, dynamic> document) {
+    _decode(jsonEncode({...document, 'focus': const FocusState().toJson()}));
+  }
+
+  Future<void> applySynced(
+    Map<String, dynamic> document,
+    Map<String, dynamic> checkpoint,
+  ) async {
+    if (sameDocument(document, sharedDocument()) &&
+        sameDocument(checkpoint, syncCheckpoint)) {
+      return;
+    }
+    _apply(_decode(jsonEncode({...document, 'focus': _focusState.toJson()})));
+    syncCheckpoint = checkpoint;
+    _changed();
+    await flush();
+  }
 
   /// Import is all-or-nothing: malformed or unsupported data never clears data.
   Future<void> importBackup(String document) async {
@@ -354,6 +389,7 @@ class NovaStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    sync.dispose();
     _disposed = true;
     unawaited(flush());
     super.dispose();
