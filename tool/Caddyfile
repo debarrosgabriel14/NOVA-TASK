@@ -5,7 +5,9 @@
 nova-ia.duckdns.org {
     encode zstd gzip
     request_body {
-        max_size 100KB
+        # The backend still limits login/chat to 100 KB; account workspaces
+        # accept up to 8 MB. Keep the proxy from truncating valid sync uploads.
+        max_size 8MB
     }
     # Accounts are created only on localhost, never from the internet.
     @registration path /api/register
