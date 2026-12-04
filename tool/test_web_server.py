@@ -112,6 +112,7 @@ class ServerTests(unittest.TestCase):
                'notes': [], 'events': [], 'files': []}
         payload = {**identity, 'revision': 0, 'document': doc}
         self.assertEqual(self.call('/api/workspace', payload, cookie=alice)[0], 200)
+
         self.assertEqual(self.call('/api/workspace', payload, cookie=alice)[0], 409)
         self.assertEqual(self.call('/api/workspace', payload, cookie=bob)[0], 409)
         self.assertEqual(self.call('/api/workspace', payload, cookie=alice, origin='https://evil.example')[0], 403)
@@ -133,6 +134,31 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(json.loads(self.call('/api/workspace', cookie=alice)[1])['revision'], 1)
         payload['document']['tasks'] = [{'id': 't2', 'title': 'X' * 110000}]
         self.assertEqual(self.call('/api/workspace', payload, cookie=alice)[0], 200)
+
+    def test_ngrok_uses_last_forwarded_scheme_and_keeps_registration_local(self):
+        self.login('ngrok-test')
+        self.server.proxy = True
+        self.server.origins.add('https://nova.ngrok-free.dev')
+        def proxied(path, data=None, scheme='http, https'):
+            c = HTTPConnection('127.0.0.1', self.server.server_port, timeout=10)
+            try:
+                c.request('GET' if data is None else 'POST', path,
+                          body=None if data is None else json.dumps(data),
+                          headers={'Host': 'nova.ngrok-free.dev', 'Origin': 'https://nova.ngrok-free.dev',
+                                   'X-Forwarded-Proto': scheme, 'Content-Type': 'application/json'})
+                r = c.getresponse()
+                return r.status, r.read(), dict(r.getheaders())
+            finally:
+                c.close()
+        try:
+            self.assertEqual(proxied('/')[0], 200)
+            self.assertEqual(proxied('/', scheme='https, http')[0], 403)
+            self.assertEqual(proxied('/api/register', {'username': 'remote-new', 'password': 'test-password-04'})[0], 403)
+            status, _, headers = proxied('/api/login', {'username': 'ngrok-test', 'password': 'test-password-04'})
+            self.assertEqual(status, 200)
+            self.assertIn('; Secure', headers['Set-Cookie'])
+        finally:
+            self.server.proxy = False
 
 
 if __name__ == '__main__': unittest.main(verbosity=2)

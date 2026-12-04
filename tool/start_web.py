@@ -1,5 +1,6 @@
-"""Start the NOVA stack; HTTPS is opt-in with --https."""
+"""Start NOVA locally, through Caddy (--https), or an existing ngrok (--ngrok)."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -8,6 +9,45 @@ import subprocess
 import sys
 import time
 import webbrowser
+import urllib.parse
+import urllib.request
+
+
+def select_ngrok_origin(data):
+    origins = set()
+    for tunnel in data.get('tunnels', []):
+        try:
+            origin = tunnel.get('public_url', '')
+            public = urllib.parse.urlsplit(origin)
+            target = tunnel.get('config', {}).get('addr', '')
+            local = urllib.parse.urlsplit(target if '://' in target else 'http://' + target)
+            if (tunnel.get('proto') == 'https' and public.scheme == 'https' and public.hostname
+                    and not public.username and not public.password and not public.query
+                    and not public.fragment and public.path in ('', '/')
+                    and local.scheme == 'http' and local.hostname in ('localhost', '127.0.0.1', '::1')
+                    and local.port == 48676 and not local.username and not local.password
+                    and local.path in ('', '/') and not local.query and not local.fragment):
+                origins.add(origin.rstrip('/'))
+        except (AttributeError, TypeError, ValueError):
+            continue
+    if len(origins) != 1:
+        raise RuntimeError('Deixe exatamente um túnel HTTPS do ngrok apontando para http://localhost:48676.')
+    return origins.pop()
+
+
+def ngrok_origin():
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open('http://127.0.0.1:4040/api/tunnels', timeout=4) as response:
+            raw = response.read(1_000_001)
+            if len(raw) > 1_000_000:
+                raise ValueError()
+            data = json.loads(raw)
+            if not isinstance(data, dict) or not isinstance(data.get('tunnels'), list):
+                raise ValueError()
+        return select_ngrok_origin(data)
+    except (OSError, ValueError):
+        raise RuntimeError('Abra o ngrok para a porta 48676 antes deste iniciador. A inspeção local precisa estar disponível em 127.0.0.1:4040.') from None
 
 
 def listening(port):
@@ -20,7 +60,9 @@ def listening(port):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--https', action='store_true', help='Ativar Caddy para nova-ia.duckdns.org')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--https', action='store_true', help='Ativar Caddy para nova-ia.duckdns.org')
+    mode.add_argument('--ngrok', action='store_true', help='Usar o túnel HTTPS já aberto no ngrok para a porta 48676')
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
     bundled = getattr(sys, 'frozen', False)
@@ -38,6 +80,7 @@ def main():
         return p
 
     try:
+        public_origin = ngrok_origin() if args.ngrok else None
         if listening(48676):
             print('NOVA já está usando a porta 48676. Feche o iniciador anterior para trocar o modo de acesso.')
             if not args.no_browser: webbrowser.open('http://localhost:48676')
@@ -54,6 +97,8 @@ def main():
                 print('Ollama não encontrado. O desktop e os comandos locais ainda funcionam.')
         command = [root/'NOVA-Servidor.exe'] if bundled else [sys.executable,root/'tool/web_server.py']
         command += ['--no-browser']
+        if public_origin:
+            command += ['--proxy', '--origin', public_origin]
         if args.https:
             caddy = root/'caddy.exe'
             if not caddy.exists():
@@ -73,6 +118,8 @@ def main():
             print('HTTPS solicitado para https://nova-ia.duckdns.org. A emissão do certificado pode demorar.')
             print('Confira https.log se o domínio ainda não abrir. Não ignore alertas de certificado.')
         print('NOVA Task: http://localhost:48676\nCrie sua conta nesse endereço no PC. Depois use o domínio no celular.')
+        if public_origin:
+            print(f'Endereço HTTPS para o celular: {public_origin}\nMantenha o ngrok aberto. Se o endereço mudar, reinicie este iniciador.')
         print(f'Logs: {logs}\nMantenha esta janela aberta. Ctrl+C encerra os processos iniciados aqui.',flush=True)
         if not args.no_browser: webbrowser.open('http://localhost:48676')
         while server.poll() is None:

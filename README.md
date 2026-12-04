@@ -8,6 +8,8 @@ No Web, os dados sincronizam após entrar; no celular, abra **NOVA Connect** e c
 
 Mini desktop em português para Android, iOS, Windows, Linux e Web. O [guia da suíte](docs/SUITE-0.3.md) descreve as ferramentas; a sincronização antiga por URL/token foi substituída pelo NOVA Connect autenticado. Os [recursos do celular 0.5](docs/CELULAR-0.5.md) continuam presentes.
 
+Para usar o túnel ngrok já configurado no PC, abra `Iniciar-com-ngrok.cmd`. Consulte o [guia ngrok](docs/NGROK.md). O endereço HTTPS é detectado automaticamente e pode ser informado nos apps 0.6.
+
 ## Começar pelo código
 
 Instale o [Flutter estável](https://docs.flutter.dev/install), adicione `flutter/bin` ao PATH e abra um terminal na pasta deste projeto, onde está `pubspec.yaml`. Confira a versão usada na entrega em [Validação](docs/VALIDACAO.md). Mantenha `pubspec.lock` para reproduzir as dependências.

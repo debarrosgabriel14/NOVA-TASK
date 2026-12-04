@@ -97,7 +97,7 @@ class NovaServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'NOVA/0.4'
+    server_version = 'NOVA/0.6'
 
     def log_message(self, *_):
         pass  # Do not record passwords, prompts or session tokens.
@@ -114,9 +114,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def proxied_https(self):
+        # ngrok appends its own scheme after any client-supplied values.
+        forwarded = ','.join(self.headers.get_all('X-Forwarded-Proto', []))
+        return (self.server.proxy and self.client_address[0] == '127.0.0.1'
+                and forwarded.split(',')[-1].strip().lower() == 'https')
+
     def checked_origin(self, mutation=False):
         scheme = 'https' if self.server.secure else 'http'
-        if self.server.proxy and self.client_address[0] == '127.0.0.1' and self.headers.get('X-Forwarded-Proto') == 'https':
+        if self.proxied_https():
             scheme = 'https'
         expected = scheme + '://' + self.headers.get('Host', '')
         if expected not in self.server.origins:
@@ -170,11 +176,11 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(password, str) or not 8 <= len(password) <= 128:
             raise ApiError(400, 'A senha deve ter entre 8 e 128 caracteres.')
         ip = self.client_address[0]
-        proxied = self.server.proxy and self.headers.get('X-Forwarded-Proto') == 'https'
+        proxied = self.proxied_https()
         if register and (ip not in ('127.0.0.1', '::1') or proxied):
             raise ApiError(403, 'Crie a conta no navegador do PC servidor, usando localhost.')
         if proxied:
-            ip = self.headers.get('X-Forwarded-For', ip).split(',')[-1].strip()
+            ip = ','.join(self.headers.get_all('X-Forwarded-For', [ip])).split(',')[-1].strip()
         now = time.monotonic()
         with self.server.attempt_lock:
             recent = [t for t in self.server.attempts.get(ip, []) if now - t < 60]
@@ -340,7 +346,7 @@ def main():
     parser.add_argument('--cert')
     parser.add_argument('--key')
     parser.add_argument('--origin', help='URL HTTPS pública exata, sem barra final; obrigatória ao atender outros dispositivos')
-    parser.add_argument('--proxy', action='store_true', help='Caddy HTTPS no mesmo PC; backend limitado a 127.0.0.1')
+    parser.add_argument('--proxy', action='store_true', help='Proxy HTTPS no mesmo PC (Caddy/ngrok); backend limitado a 127.0.0.1')
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
     secure = bool(args.cert and args.key)

@@ -2,6 +2,8 @@
 
 Esta atualização corrige o aviso de login “Atenda ao formato solicitado” e acrescenta sincronização pela conta do servidor. Nas versões 0.4/0.5, os cofres do navegador e do celular eram separados; nomes iguais não sincronizavam dados.
 
+O acesso pelo ngrok foi acrescentado depois desta entrega inicial. Para esse modo, siga o [guia ngrok](NGROK.md) e use o endereço HTTPS do túnel no lugar de DuckDNS.
+
 ## Atualizar e usar
 
 1. No PC, feche o iniciador antigo do NOVA. Extraia o pacote Web 0.6 inteiro e abra `Iniciar-local.cmd` (acesso no PC) ou `Iniciar-com-HTTPS.cmd` (acesso pelo domínio, se o HTTPS estiver funcionando). Os dados da conta continuam em `%LOCALAPPDATA%\NOVA-Task\server`; não apague essa pasta.
