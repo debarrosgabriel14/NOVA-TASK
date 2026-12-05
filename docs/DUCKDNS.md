@@ -1,23 +1,25 @@
 # NOVA Task — DuckDNS sem encaminhar portas
 
-Objetivo: `https://nova-task.duckdns.org`, sem abrir portas no roteador, usando uma ponte externa gratuita. O endereço ainda depende da publicação e da validação HTTPS; DNS sozinho não conclui a configuração.
+Configurado em 5 de dezembro de 2026: `https://nova-task.duckdns.org`, sem abrir portas no roteador. O usuário publicou a interface estática no Render e configurou o domínio; a ponte da API foi publicada e conectada depois. HTTPS válido e API autenticada verificados no endereço público.
 
-## Caminho preparado
+## Caminho em uso
 
-Celular → HTTPS no Render → HTTPS no ngrok → NOVA no PC.
+Celular → site estático Render → ponte Render → ngrok → NOVA no PC.
+
+A interface estática pode carregar mesmo com o PC desligado. A API precisa do PC para entrar online, sincronizar e usar Ollama. O perfil local já preparado continua disponível offline.
 
 O servidor do PC continua em `127.0.0.1:48676`. Contas, senhas derivadas e documentos permanecem no banco local existente; a ponte não grava contas, documentos, cookies ou conteúdo de solicitações em disco ou logs. Render e ngrok processam o tráfego HTTPS ao encaminhá-lo. Não há migração do banco para armazenamento temporário do Render.
 
-## Publicar a ponte
+## Configuração publicada
 
-1. Entre em https://dashboard.render.com com sua própria conta. Não envie senha ou token no chat.
-2. Crie um **Blueprint** pelo repositório `https://github.com/debarrosgabriel14/NOVA-TASK`, usando o `render.yaml` da raiz. Ele define um único serviço Node **Free**, sem banco ou disco pago, e sem publicação automática em commits posteriores.
-3. Confira **Free** antes de criar. Não adicione forma de pagamento para esta configuração. Se o serviço exigir cartão, upgrade ou plano pago, pare: essa etapa precisa de outra alternativa gratuita.
-4. Aguarde o serviço e confira o endereço `onrender.com` mostrado no painel. Mantenha o NOVA e ngrok ligados no PC. Entre com a conta NOVA existente e confira a sincronização antes de mudar o DuckDNS.
-5. Nas configurações do serviço, adicione exatamente **nova-task.duckdns.org** em **Custom Domains**. Confira as instruções e o tipo de domínio exibidos no painel. A lista pública de sufixos inclui `duckdns.org`, mas a classificação efetiva e a aceitação do domínio ainda precisam ser verificadas no Render.
-6. Se o painel aceitar o registro A, coloque no DuckDNS o IPv4 indicado pelo Render (a documentação atual informa `216.24.57.1`). Não use o IP do seu PC. Remova um AAAA antigo apenas desse domínio se existir. Desative o atualizador automático **somente para nova-task**, para ele não voltar a apontar ao PC.
-7. Se for exigido um CNAME ou outra validação que o DuckDNS não permita, não invente um IP nem mude outros domínios: a compatibilidade ainda não foi confirmada e será necessário ajustar a alternativa.
-8. Use **Verify** no Render e aguarde o certificado HTTPS válido. Só depois atualize o endereço no celular.
+- Site estático: `NOVA-TASK-Web`, serviço `srv-dca2s3t9el5s7381gdn0`, repositório `debarrosgabriel14/NOVA-TASK-Web`. O domínio DuckDNS permanece nesse site.
+- Ponte: `nova-task-bridge`, serviço `srv-dca34bmk1f9s738jvpdg`, plano **Free** confirmado no painel, publicada de `d99929c` no repositório `debarrosgabriel14/NOVA-TASK`.
+- Endereço da ponte: `https://nova-task-bridge.onrender.com`.
+- Em **Redirects/Rewrites** do site estático: Source `/api/*`, Destination `https://nova-task-bridge.onrender.com/api/*`, Action **Rewrite**. Não use Redirect: os clientes devem continuar no domínio DuckDNS.
+- `PUBLIC_ORIGIN=https://nova-task.duckdns.org` e `UPSTREAM_ORIGIN=https://lunchbox-resale-posture.ngrok-free.dev` na ponte. O Render fornece o endereço próprio do serviço por `RENDER_EXTERNAL_URL`.
+- O backend do PC aceita a origem HTTPS exata do ngrok. A ponte valida a origem original DuckDNS antes de traduzir a solicitação. Nenhuma senha é colocada nessas variáveis.
+
+Não é necessário criar outro serviço nem mover o domínio para a ponte. Evite um atualizador DuckDNS que volte a apontar `nova-task` para o IP residencial. Nenhuma forma de pagamento foi adicionada nesta configuração.
 
 Não use `Iniciar-com-HTTPS.cmd` nesta solução: esse é o modo legado de acesso direto. O teste Caddy foi encerrado e nenhuma regra do roteador foi alterada por esta configuração.
 
@@ -25,13 +27,13 @@ Não use `Iniciar-com-HTTPS.cmd` nesta solução: esse é o modo legado de acess
 
 No PC, abra ngrok para a porta 48676 e **Iniciar-com-ngrok.cmd**. Na ponte, `UPSTREAM_ORIGIN` deve corresponder à URL HTTPS atual do ngrok. Se ela mudar, atualize a variável no Render e publique novamente.
 
-Depois de validar o domínio, use `https://nova-task.duckdns.org` no navegador e em **NOVA Connect → Servidor NOVA (HTTPS)**. Para Ollama, informe também esse endereço na conexão da NOVA IA. APK e IPA 0.6 já aceitam o campo de endereço; não é necessário recompilá-los.
+Use `https://nova-task.duckdns.org` no navegador e em **NOVA Connect → Servidor NOVA (HTTPS)**. Para Ollama, informe também esse endereço na conexão da NOVA IA. A versão móvel 0.6.1 já traz esse endereço como padrão. No 0.6, ele pode ser informado manualmente.
 
 O cadastro continua disponível somente em localhost no PC. Não há senha padrão. A ponte verifica o domínio e a origem antes de encaminhar login ou alterações, bloqueia cadastro remoto e encaminha apenas o cookie de sessão NOVA ao destino fixo configurado.
 
 ## Limites gratuitos e modo offline
 
-O Render gratuito pode suspender o serviço após 15 minutos sem uso; a primeira abertura seguinte pode demorar cerca de um minuto. Há limites mensais de uso e tráfego. Sem forma de pagamento, exceder os limites pode suspender o serviço. Não há promessa de hospedagem gratuita ilimitada ou disponibilidade contínua.
+O Render gratuito pode suspender a ponte após 15 minutos sem uso; a primeira conexão seguinte pode demorar cerca de um minuto. Se a primeira tentativa de login expirar, aguarde um minuto e tente novamente. O site estático continua disponível. Há limites mensais de uso e tráfego. Sem forma de pagamento, exceder os limites pode suspender o serviço. Não há promessa de hospedagem gratuita ilimitada ou disponibilidade contínua.
 
 O PC e o ngrok precisam estar ligados para login online, sincronização e Ollama. O app nativo e a cópia Web previamente preparada continuam funcionando localmente. No navegador, cada endereço tem seu próprio armazenamento: sincronize no endereço antigo antes de trocar, faça backup de mudanças ainda offline e não limpe os dados.
 
@@ -42,4 +44,4 @@ O PC e o ngrok precisam estar ligados para login online, sincronização e Ollam
 - Registro A: https://render.com/docs/configure-other-dns
 - DuckDNS: https://www.duckdns.org/spec.jsp
 
-O código da ponte está em `hosting/bridge`. Testes: `node --test hosting/bridge/server.test.mjs`. Os testes locais não comprovam a publicação no Render nem a emissão do certificado para DuckDNS. Essas etapas devem ser verificadas no serviço real.
+O código da ponte está em `hosting/bridge`. Testes: `node --test hosting/bridge/server.test.mjs` (8 casos). A interface pública respondeu 200; a API sem sessão respondeu 401 com `Cache-Control: no-store` e cache externo BYPASS. Login e sincronização devem sempre ser testados com contas descartáveis, preservando contas reais. Veja o relatório móvel 0.6.1 para o teste integrado.
