@@ -14,9 +14,10 @@ export function settings(env) {
   // This deployment is a bridge to one ngrok endpoint, never an open proxy.
   if (!new URL(upstream).hostname.endsWith('.ngrok-free.dev'))
     throw new Error('UPSTREAM_ORIGIN deve ser o túnel ngrok-free.dev do NOVA.');
-  const origins = new Set([origin(env.PUBLIC_ORIGIN || 'https://nova-task.duckdns.org')]);
+  const canonicalOrigin = origin(env.PUBLIC_ORIGIN || 'https://nova-task.duckdns.org');
+  const origins = new Set([canonicalOrigin]);
   if (env.RENDER_EXTERNAL_URL) origins.add(origin(env.RENDER_EXTERNAL_URL));
-  return { upstream, origins, maxBody: 8_000_000 };
+  return { upstream, origins, canonicalOrigin, maxBody: 8_000_000 };
 }
 
 export function createBridge(config, send = https.request) {
@@ -43,8 +44,11 @@ export function createBridge(config, send = https.request) {
     target.search = incoming.search;
     if (incoming.pathname === '/api/register') return reply(403, 'Crie a conta no próprio PC.');
     const suppliedOrigin = req.headers.origin;
-    if ((suppliedOrigin && suppliedOrigin !== publicOrigin) ||
-        (req.method === 'POST' && suppliedOrigin !== publicOrigin) ||
+    // Render's static-site rewrite preserves the browser Origin but changes Host
+    // to this bridge's onrender.com host. Accept only our one canonical site.
+    const validOrigin = suppliedOrigin === publicOrigin || suppliedOrigin === config.canonicalOrigin;
+    if ((suppliedOrigin && !validOrigin) ||
+        (req.method === 'POST' && !validOrigin) ||
         (incoming.pathname.startsWith('/api/') && req.headers['sec-fetch-site'] === 'cross-site'))
       return reply(403, 'Origem não permitida.');
 

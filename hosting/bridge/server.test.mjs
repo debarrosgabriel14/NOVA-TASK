@@ -73,6 +73,12 @@ test('supports the Render address before moving DNS', async () => {
   assert.equal((await call('/api/login', { host: 'nova-test.onrender.com',
     origin: 'https://nova-test.onrender.com', body: '{}' })).status, 200);
 });
+test('accepts only the canonical website through the static-site rewrite', async () => {
+  assert.equal((await call('/api/login', { host: 'nova-test.onrender.com', origin: domain, body: '{}' })).status, 200);
+  const start = count;
+  assert.equal((await call('/api/login', { host: 'nova-test.onrender.com', origin: 'https://foreign.onrender.com', body: '{}' })).status, 403);
+  assert.equal(count, start);
+});
 test('health check never forwards a request to the PC', async () => {
   const start = count;
   assert.equal((await call('/__nova_health', { host: '127.0.0.1' })).status, 200);
