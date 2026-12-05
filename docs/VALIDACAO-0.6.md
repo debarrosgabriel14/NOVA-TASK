@@ -1,5 +1,13 @@
 # Validação 0.6 — atualizada em 4 de dezembro de 2026
 
+## Domínio nova-task.duckdns.org
+
+- DNS público consultado: registro A corresponde ao IP público do PC; não havia registro AAAA.
+- Caddy do pacote 0.6 validou a configuração e respondeu HTTP 308 em loopback com o Host solicitado. As regras de entrada do Windows incluem esse executável no perfil público ativo.
+- As validações externas HTTP-01 (porta 80) e TLS-ALPN-01 (443) falharam por timeout de conexão. Certificado não emitido e acesso público DuckDNS não concluído. Caddy de teste encerrado; ngrok preservado.
+- Após a orientação de não encaminhar portas, o novo iniciador de acesso direto foi retirado. Preparada ponte Node para o plano gratuito Render, usando o ngrok atual. O guia `DUCKDNS.md` descreve a publicação e as verificações ainda necessárias; Render e DuckDNS não estão declarados como publicados/validados.
+- Suíte final do servidor/iniciador: 12 testes Python. Ponte: 7 testes Node passaram, cobrindo origem, cadastro remoto, destino fixo, cookies, cache de API e documentos maiores que 100 KB. O banco e as contas continuam no PC.
+
 ## Acesso pelo ngrok
 
 - O iniciador reconheceu `https://lunchbox-resale-posture.ngrok-free.dev` apontando para `http://localhost:48676`. O servidor foi configurado com essa origem exata e permanece ligado somente a 127.0.0.1.

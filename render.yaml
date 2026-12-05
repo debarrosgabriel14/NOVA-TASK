@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: nova-task-bridge
+    runtime: node
+    plan: free
+    rootDir: hosting/bridge
+    buildCommand: node --check server.mjs
+    startCommand: node server.mjs
+    healthCheckPath: /__nova_health
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: PUBLIC_ORIGIN
+        value: https://nova-task.duckdns.org
+      - key: UPSTREAM_ORIGIN
+        value: https://lunchbox-resale-posture.ngrok-free.dev

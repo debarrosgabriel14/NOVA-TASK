@@ -1,4 +1,5 @@
 import hashlib
+import argparse
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -6,7 +7,19 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
-from web_server import NovaServer
+from web_server import NovaServer, https_origin
+
+
+class OriginTests(unittest.TestCase):
+    def test_exact_https_origin(self):
+        for origin in ('https://nova-task.duckdns.org', 'https://nova.ngrok-free.dev', 'https://example.org:8443'):
+            self.assertEqual(https_origin(origin), origin)
+        for origin in ('http://example.org', 'https://', 'https://user:pass@example.org',
+                       'https://example.org/', 'https://example.org?x=1', 'https://example.org#x',
+                       'https://*.example.org', 'https://example.org:99999', 'https://exa mple.org',
+                       'https://example.org:0', 'https://example.org\\evil'):
+            with self.assertRaises(argparse.ArgumentTypeError):
+                https_origin(origin)
 
 
 class FakeOllama(BaseHTTPRequestHandler):
@@ -100,6 +113,31 @@ class ServerTests(unittest.TestCase):
             r=c.getresponse();self.assertEqual(r.status,403);r.read()
         finally:
             c.close();self.server.proxy=False
+
+    def test_two_public_origins_share_account_but_reject_cross_origin_posts(self):
+        self.login('dual-origin')
+        origins = {'https://nova-task.duckdns.org', 'https://nova.ngrok-free.dev'}
+        self.server.origins.update(origins)
+        self.server.proxy = True
+        try:
+            for origin in origins:
+                for posted_origin, expected in ((origin, 200), ('https://evil.example', 403),
+                                                (next(o for o in origins if o != origin), 403)):
+                    c = HTTPConnection('127.0.0.1', self.server.server_port, timeout=10)
+                    try:
+                        c.request('POST', '/api/login', json.dumps({'username': 'dual-origin', 'password': 'test-password-04'}),
+                                  headers={'Host': origin.removeprefix('https://'), 'Origin': posted_origin,
+                                           'X-Forwarded-Proto': 'https', 'Content-Type': 'application/json'})
+                        r = c.getresponse()
+                        self.assertEqual(r.status, expected)
+                        if expected == 200:
+                            self.assertIn('Secure', r.getheader('Set-Cookie'))
+                        r.read()
+                    finally:
+                        c.close()
+        finally:
+            self.server.proxy = False
+            self.server.origins.difference_update(origins)
 
     def test_workspace_isolation_revision_and_persistence(self):
         self.assertEqual(self.call('/api/workspace')[0], 401)

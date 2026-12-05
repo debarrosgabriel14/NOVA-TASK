@@ -336,6 +336,20 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(e.status, {'error': e.message})
 
 
+def https_origin(value):
+    """Accept an exact HTTPS origin, never credentials, paths or wildcards."""
+    try:
+        parsed = urllib.parse.urlsplit(value)
+        if (parsed.scheme == 'https' and parsed.hostname and parsed.port != 0
+                and not parsed.username and not parsed.password
+                and not parsed.path and not parsed.query and not parsed.fragment
+                and not any(c.isspace() or c in '*\\' for c in value)):
+            return value
+    except ValueError:
+        pass
+    raise argparse.ArgumentTypeError('Informe uma origem HTTPS exata, sem caminho, credenciais ou barra final.')
+
+
 def main():
     home = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
@@ -345,7 +359,8 @@ def main():
     parser.add_argument('--port', type=int, default=48676)
     parser.add_argument('--cert')
     parser.add_argument('--key')
-    parser.add_argument('--origin', help='URL HTTPS pública exata, sem barra final; obrigatória ao atender outros dispositivos')
+    parser.add_argument('--origin', type=https_origin, help='URL HTTPS pública exata, sem barra final; obrigatória ao atender outros dispositivos')
+    parser.add_argument('--extra-origin', type=https_origin, action='append', default=[], help='Outra origem HTTPS exata para o mesmo servidor')
     parser.add_argument('--proxy', action='store_true', help='Proxy HTTPS no mesmo PC (Caddy/ngrok); backend limitado a 127.0.0.1')
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
@@ -356,14 +371,17 @@ def main():
         parser.error('Informe certificado e chave juntos.')
     if args.proxy and (args.host != '127.0.0.1' or not args.origin or secure):
         parser.error('--proxy exige host 127.0.0.1, --origin e nenhum certificado no backend.')
-    if args.origin and (not (secure or args.proxy) or not args.origin.startswith('https://') or urllib.parse.urlsplit(args.origin).path):
-        parser.error('--origin precisa ser uma origem HTTPS sem caminho, com certificado e chave.')
+    if (args.origin or args.extra_origin) and not (secure or args.proxy):
+        parser.error('Origens públicas exigem HTTPS ou um proxy HTTPS local.')
+    if args.extra_origin and not args.origin:
+        parser.error('--extra-origin exige --origin.')
     if not (args.web / 'index.html').is_file():
         parser.error('Pasta web não encontrada. Extraia o pacote inteiro ou compile o Web primeiro.')
     scheme = 'https' if secure else 'http'
     origins = {f'{scheme}://localhost:{args.port}', f'{scheme}://127.0.0.1:{args.port}'}
     if args.origin:
         origins.add(args.origin)
+    origins.update(args.extra_origin)
     server = NovaServer((args.host, args.port), args.web, args.data / 'users.sqlite3', origins)
     server.secure, server.proxy = secure, args.proxy
     if secure:
