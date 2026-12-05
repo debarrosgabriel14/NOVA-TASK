@@ -14,7 +14,7 @@ class ConnectTool extends StatefulWidget {
 }
 
 class _ConnectState extends State<ConnectTool> {
-  final address = TextEditingController(text: 'https://nova-ia.duckdns.org');
+  final address = TextEditingController(text: 'https://nova-task.duckdns.org');
   final user = TextEditingController(), password = TextEditingController();
   bool busy = false;
   String error = '';

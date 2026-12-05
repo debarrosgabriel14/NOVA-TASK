@@ -12,7 +12,7 @@ class MobileAiTool extends StatefulWidget {
 }
 
 class _MobileAiState extends State<MobileAiTool> {
-  final address = TextEditingController(text: 'https://nova-ia.duckdns.org');
+  final address = TextEditingController(text: 'https://nova-task.duckdns.org');
   final user = TextEditingController(), password = TextEditingController();
   AiClient? session;
   bool busy = false;
@@ -36,7 +36,7 @@ class _MobileAiState extends State<MobileAiTool> {
         uri.hasFragment ||
         !(uri.path.isEmpty || uri.path == '/')) {
       setState(
-        () => message = 'Informe a raiz do servidor com HTTPS válido, como https://nova-ia.duckdns.org.',
+        () => message = 'Informe a raiz do servidor com HTTPS válido, como https://nova-task.duckdns.org.',
       );
       return;
     }
