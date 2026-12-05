@@ -84,6 +84,13 @@ class SyncController extends ChangeNotifier {
   String? username, serverId;
   String message = 'Conecte a conta do servidor para sincronizar.';
   bool get connected => _client != null;
+  bool paused = false;
+
+  void reportStatus(String value) {
+    if (_disposed) return;
+    message = value;
+    notifyListeners();
+  }
 
   Future<void> connectWeb(String name) async {
     if (_disposed) return;
@@ -107,6 +114,7 @@ class SyncController extends ChangeNotifier {
     AiClient client, {
     required String expectedUsername,
   }) async {
+    paused = false;
     if (_disposed) {
       client.close();
       return;
@@ -249,6 +257,7 @@ class SyncController extends ChangeNotifier {
   }
 
   void disconnect() {
+    paused = true;
     _generation++;
     _poll?.cancel();
     _client?.close();

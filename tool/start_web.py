@@ -98,7 +98,7 @@ def main():
         command = [root/'NOVA-Servidor.exe'] if bundled else [sys.executable,root/'tool/web_server.py']
         command += ['--no-browser']
         if public_origin:
-            command += ['--proxy', '--origin', public_origin]
+            command += ['--proxy', '--origin', public_origin, '--allow-registration']
         if args.https:
             caddy = root/'caddy.exe'
             if not caddy.exists():

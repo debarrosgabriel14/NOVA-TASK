@@ -42,7 +42,6 @@ export function createBridge(config, send = https.request) {
     const incoming = new URL(req.url, publicOrigin);
     target.pathname = incoming.pathname;
     target.search = incoming.search;
-    if (incoming.pathname === '/api/register') return reply(403, 'Crie a conta no próprio PC.');
     const suppliedOrigin = req.headers.origin;
     // Render's static-site rewrite preserves the browser Origin but changes Host
     // to this bridge's onrender.com host. Accept only our one canonical site.

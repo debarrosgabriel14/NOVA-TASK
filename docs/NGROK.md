@@ -13,7 +13,7 @@ Esse é o endereço do túnel encontrado neste PC durante a configuração. No c
 1. Abra o ngrok apontando para a porta **48676**. Se usar o terminal: `ngrok http 48676`.
 2. Feche qualquer iniciador antigo do NOVA e abra **Iniciar-com-ngrok.cmd** na pasta completa do pacote Web 0.6.
 3. O iniciador mostra a URL HTTPS encontrada. Mantenha o NOVA e o ngrok abertos enquanto quiser acesso pelo celular.
-4. Para criar uma conta NOVA, use **http://localhost:48676** no próprio PC. O cadastro remoto permanece bloqueado; o login pela conta existente funciona pelo HTTPS do ngrok.
+4. Com servidor 0.7, crie a conta na entrada do celular pelo HTTPS público ou em **http://localhost:48676** no PC. O modo ngrok habilita cadastro remoto seguro. As versões antigas do servidor bloqueiam esse cadastro.
 
 Se o endereço do túnel mudar, reinicie o iniciador e atualize o campo de endereço no celular. Se estiver usando o Web, outro endereço tem seu próprio armazenamento local: sincronize os dados na conta antes de trocar de endereço e preserve um backup das alterações que ainda estiverem offline.
 
@@ -22,7 +22,7 @@ No navegador, o plano gratuito do ngrok pode mostrar uma página inicial própri
 ## Funcionamento
 
 - O PC desligado ou o ngrok encerrado interrompem o acesso remoto. O perfil local do celular e a cópia offline já preparada no navegador continuam disponíveis.
-- O NOVA Connect sincroniza tarefas, notas, calendário e arquivos a cada 15 segundos enquanto aberto e conectado. Depois de encerrar/bloquear o app do celular, conecte novamente no NOVA Connect.
+- O NOVA Connect sincroniza tarefas, notas, calendário e arquivos a cada 15 segundos enquanto aberto e conectado. No app 0.7, Manter conectado restaura a sessão ao reabrir; Sair da conta encerra o acesso salvo.
 - O Ollama precisa estar ligado para a NOVA IA responder; não é necessário para sincronizar os dados.
 - O modo ngrok não inicia Caddy nem altera o túnel criado pelo usuário. `Iniciar-com-HTTPS.cmd` continua destinado ao modo anterior com Caddy/DuckDNS.
 - O ngrok encaminha o tráfego HTTPS até o PC. O NOVA continua exigindo autenticação e usa cookies seguros no acesso público. As senhas não são adicionadas aos scripts ou aos logs do NOVA.

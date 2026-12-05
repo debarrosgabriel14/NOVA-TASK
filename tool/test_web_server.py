@@ -1,4 +1,5 @@
 import hashlib
+import time
 import argparse
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -113,6 +114,38 @@ class ServerTests(unittest.TestCase):
             r=c.getresponse();self.assertEqual(r.status,403);r.read()
         finally:
             c.close();self.server.proxy=False
+
+    def test_opt_in_https_registration_persists_account_and_remembered_session(self):
+        self.server.proxy = True
+        self.server.allow_registration = True
+        public = 'https://nova-task.duckdns.org'
+        self.server.origins.add(public)
+        def remote(path, body, origin=public, cookie=''):
+            c = HTTPConnection('127.0.0.1', self.server.server_port, timeout=10)
+            try:
+                c.request('POST', path, json.dumps(body), headers={'Host':'nova-task.duckdns.org',
+                          'Origin':origin,'X-Forwarded-Proto':'https','Content-Type':'application/json','Cookie':cookie})
+                r=c.getresponse(); return r.status, r.read(), dict(r.getheaders())
+            finally: c.close()
+        try:
+            body={'username':'mobile-new','password':'mobile-password','remember':True}
+            self.assertEqual(remote('/api/register', body, origin='https://evil.example')[0],403)
+            status, _, headers=remote('/api/register',body)
+            self.assertEqual(status,200)
+            self.assertIn('Max-Age=7776000',headers['Set-Cookie'])
+            self.assertIn('Secure',headers['Set-Cookie'])
+            cookie=headers['Set-Cookie'].split(';')[0]
+            with self.server.db() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM users WHERE name=?',('mobile-new',)).fetchone()[0],1)
+                expires=db.execute('SELECT expires FROM sessions WHERE name=?',('mobile-new',)).fetchone()[0]
+                self.assertGreater(expires, time.time()+89*86400)
+            self.assertEqual(self.call('/api/login',{'username':'mobile-new','password':'mobile-password'})[0],200)
+            self.assertEqual(remote('/api/register',body)[0],409)
+            self.assertEqual(remote('/api/logout',{},cookie=cookie)[0],200)
+            self.assertEqual(self.call('/api/me',cookie=cookie)[0],401)
+        finally:
+            self.server.proxy=False
+            self.server.allow_registration=False
 
     def test_two_public_origins_share_account_but_reject_cross_origin_posts(self):
         self.login('dual-origin')

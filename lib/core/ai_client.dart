@@ -16,22 +16,46 @@ class AiClient {
   final Uri _origin;
   final bool nativeSession;
   String _cookie = '';
+  Uri get origin => _origin;
+  String get sessionCookie => _cookie;
+
+  void restoreSession(String cookie) {
+    if (!nativeSession ||
+        _origin.scheme != 'https' ||
+        _origin.userInfo.isNotEmpty ||
+        !RegExp(r'^nova_session=[A-Za-z0-9_-]+$').hasMatch(cookie)) {
+      throw const FormatException('Sessão salva inválida. Entre novamente.');
+    }
+    _cookie = cookie;
+  }
+
+  AiClient copySession() {
+    final copy = AiClient(origin: _origin, nativeSession: true);
+    copy.restoreSession(_cookie);
+    return copy;
+  }
 
   Future<Map<String, dynamic>> account() => _request('/api/me');
   Future<Map<String, dynamic>> workspace([Map<String, dynamic>? data]) =>
       _request('/api/workspace', data);
 
-  Future<void> login(String username, String password) async {
+  Future<void> login(
+    String username,
+    String password, {
+    bool register = false,
+    bool remember = false,
+  }) async {
     if (!nativeSession ||
         _origin.scheme != 'https' ||
         _origin.host.isEmpty ||
         _origin.userInfo.isNotEmpty) {
       throw const FormatException('Use um servidor NOVA com HTTPS válido.');
     }
-    await _request('/api/login', {
+    await _request(register ? '/api/register' : '/api/login', {
       'username': username,
       'password': password,
-    }).timeout(const Duration(seconds: 15));
+      'remember': remember,
+    });
     if (_cookie.isEmpty) {
       throw const FormatException('O servidor não criou uma sessão.');
     }
@@ -64,7 +88,7 @@ class AiClient {
     }
     final response = await _client
         .send(request)
-        .timeout(Duration(seconds: path == '/api/ai' ? 190 : 15));
+        .timeout(Duration(seconds: path == '/api/ai' ? 190 : 75));
     final bytes = <int>[];
     await for (final chunk in response.stream.timeout(
       Duration(seconds: path == '/api/ai' ? 190 : 15),
@@ -87,7 +111,7 @@ class AiClient {
             : 'Servidor indisponível.',
       );
     }
-    if (nativeSession && path == '/api/login') {
+    if (nativeSession && (path == '/api/login' || path == '/api/register')) {
       final value = response.headers['set-cookie'] ?? '';
       final match = RegExp(r'(?:^|,\s*)nova_session=([A-Za-z0-9_-]+)')
           .firstMatch(value);

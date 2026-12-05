@@ -51,6 +51,7 @@ class NovaServer(ThreadingHTTPServer):
         self.ollama = ollama.rstrip('/')
         self.secure = False
         self.proxy = False
+        self.allow_registration = False
         self.attempts = {}
         self.attempt_lock = threading.Lock()
         self.ai_lock = threading.Semaphore(1)
@@ -97,7 +98,7 @@ class NovaServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'NOVA/0.6'
+    server_version = 'NOVA/0.7'
 
     def log_message(self, *_):
         pass  # Do not record passwords, prompts or session tokens.
@@ -177,7 +178,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, 'A senha deve ter entre 8 e 128 caracteres.')
         ip = self.client_address[0]
         proxied = self.proxied_https()
-        if register and (ip not in ('127.0.0.1', '::1') or proxied):
+        if register and (ip not in ('127.0.0.1', '::1') or proxied) and not (self.server.allow_registration and self.request_secure):
             raise ApiError(403, 'Crie a conta no navegador do PC servidor, usando localhost.')
         if proxied:
             ip = ','.join(self.headers.get_all('X-Forwarded-For', [ip])).split(',')[-1].strip()
@@ -187,6 +188,9 @@ class Handler(BaseHTTPRequestHandler):
             if len(recent) >= 10:
                 raise ApiError(429, 'Muitas tentativas. Aguarde um minuto.')
             self.server.attempts[ip] = recent + [now]
+        if 'remember' in data and not isinstance(data['remember'], bool):
+            raise ApiError(400, 'Opção de sessão inválida.')
+        age = 90 * 86400 if data.get('remember') is True else 43200
         with self.server.db() as db:
             row = db.execute('SELECT salt, hash FROM users WHERE name=?', (name,)).fetchone()
             salt = row[0] if row else secrets.token_bytes(16)
@@ -203,8 +207,8 @@ class Handler(BaseHTTPRequestHandler):
             token = secrets.token_urlsafe(32)
             db.execute('DELETE FROM sessions WHERE expires<? OR token=?', (time.time(), self.token()))
             db.execute('INSERT INTO sessions VALUES (?, ?, ?)',
-                       (hashlib.sha256(token.encode()).hexdigest(), name, time.time() + 43200))
-        self.respond(200, {'username': name}, self.cookie(token, 43200))
+                       (hashlib.sha256(token.encode()).hexdigest(), name, time.time() + age))
+        self.respond(200, {'username': name}, self.cookie(token, age))
 
     def do_POST(self):
         try:
@@ -363,6 +367,7 @@ def main():
     parser.add_argument('--extra-origin', type=https_origin, action='append', default=[], help='Outra origem HTTPS exata para o mesmo servidor')
     parser.add_argument('--proxy', action='store_true', help='Proxy HTTPS no mesmo PC (Caddy/ngrok); backend limitado a 127.0.0.1')
     parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--allow-registration', action='store_true', help='Permitir cadastro remoto por HTTPS; contas isoladas e limite de tentativas permanecem ativos')
     args = parser.parse_args()
     secure = bool(args.cert and args.key)
     if args.host not in ('127.0.0.1', 'localhost') and not (secure and args.origin):
@@ -384,6 +389,7 @@ def main():
     origins.update(args.extra_origin)
     server = NovaServer((args.host, args.port), args.web, args.data / 'users.sqlite3', origins)
     server.secure, server.proxy = secure, args.proxy
+    server.allow_registration = args.allow_registration
     if secure:
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(args.cert, args.key)

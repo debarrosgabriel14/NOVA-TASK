@@ -16,7 +16,7 @@ class ConnectTool extends StatefulWidget {
 class _ConnectState extends State<ConnectTool> {
   final address = TextEditingController(text: 'https://nova-task.duckdns.org');
   final user = TextEditingController(), password = TextEditingController();
-  bool busy = false;
+  bool busy = false, creating = false;
   String error = '';
 
   Future<void> connect() async {
@@ -43,13 +43,26 @@ class _ConnectState extends State<ConnectTool> {
           );
         }
         client = AiClient(origin: uri, nativeSession: true);
-        await client.login(name, password.text);
+        await client.login(
+          name,
+          password.text,
+          register: creating,
+          remember: true,
+        );
       }
       if (!mounted) {
         client.close();
         return;
       }
       await widget.store.sync.connect(client, expectedUsername: name);
+      try {
+        await widget.store.persistMobileAccount?.call(client, name);
+      } catch (_) {
+        widget.store.sync.disconnect();
+        throw const FormatException(
+          'Não foi possível guardar a sessão protegida neste aparelho. A conta no PC e os dados foram preservados.',
+        );
+      }
       if (mounted) password.clear();
     } on FormatException catch (e) {
       client?.close();
@@ -89,7 +102,7 @@ class _ConnectState extends State<ConnectTool> {
           const SizedBox(height: 10),
           if (!sync.connected && !kIsWeb) ...[
             const Text(
-              'Primeiro crie a conta no NOVA Web do PC em localhost. Depois entre aqui com essa conta. Conectar reúne os dados deste perfil e da conta; versões diferentes do mesmo item são preservadas.',
+              'Entre com a conta do PC ou crie uma conta no servidor. Conectar reúne os dados deste perfil e da conta; versões diferentes do mesmo item são preservadas.',
             ),
             TextField(
               controller: address,
@@ -114,6 +127,11 @@ class _ConnectState extends State<ConnectTool> {
               autocorrect: false,
               enableSuggestions: false,
               decoration: const InputDecoration(labelText: 'Senha do servidor'),
+            ),
+            CheckboxListTile(
+              value: creating,
+              onChanged: busy ? null : (v) => setState(() => creating = v!),
+              title: const Text('Criar esta conta no PC'),
             ),
           ],
           const SizedBox(height: 10),
@@ -144,7 +162,7 @@ class _ConnectState extends State<ConnectTool> {
           if (busy || sync.busy) const LinearProgressIndicator(),
           const SizedBox(height: 14),
           const Text(
-            'Com o app aberto e conectado, atualiza a cada 15 segundos. Sem PC ou internet, você continua trabalhando localmente; ao voltar a conexão, as alterações são reunidas. No celular, conecte novamente após fechar ou bloquear o app. A senha do servidor não é salva.',
+            'Com o app aberto, atualiza a cada 15 segundos. Sem PC ou internet, os dados continuam locais. Com Manter conectado ativo, a sessão é restaurada ao reabrir o app. Sua senha não é salva.',
           ),
           const SizedBox(height: 8),
           const Text(

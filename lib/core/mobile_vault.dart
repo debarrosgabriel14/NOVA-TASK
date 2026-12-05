@@ -31,6 +31,37 @@ class MobileVault implements LocalRepository {
   static const accountsKey = 'nova_task.mobile.accounts';
   static final _cipher = AesGcm.with256bits();
 
+  // The key is stored only in the OS secure storage, never SharedPreferences.
+  Future<String> rememberedKey() async =>
+      base64Encode(await _key.extractBytes());
+
+  static Future<MobileVault> resume(
+    String username,
+    String savedKey, {
+    SharedPreferencesAsync? preferences,
+  }) async {
+    final prefs = preferences ?? SharedPreferencesAsync();
+    final raw = await prefs.getString('$prefix$username');
+    if (raw == null) {
+      throw const FormatException(
+        'Cópia local não encontrada. Entre novamente.',
+      );
+    }
+    final bytes = base64Decode(savedKey);
+    if (bytes.length != 32) {
+      throw const FormatException('Chave local inválida.');
+    }
+    final salt = base64Decode((jsonDecode(raw) as Map)['salt'] as String);
+    final vault = MobileVault._(username, prefs, salt, SecretKey(bytes));
+    try {
+      await vault.read();
+    } catch (_) {
+      vault.lock();
+      rethrow;
+    }
+    return vault;
+  }
+
   static Future<List<String>> accounts({
     SharedPreferencesAsync? preferences,
   }) async {

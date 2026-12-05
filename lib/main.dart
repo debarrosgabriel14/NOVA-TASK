@@ -38,11 +38,15 @@ class NovaApp extends StatelessWidget {
     required this.focus,
     this.onLock,
     this.username,
+    this.lockLabel = 'Bloquear',
+    this.accountNotice = '',
   });
   final NovaStore store;
   final FocusController focus;
   final VoidCallback? onLock;
   final String? username;
+  final String lockLabel;
+  final String accountNotice;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'NOVA Task',
@@ -114,6 +118,11 @@ class NovaApp extends StatelessWidget {
             body: SafeArea(
               child: Column(
                 children: [
+                  if (accountNotice.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(accountNotice),
+                    ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
@@ -127,7 +136,7 @@ class NovaApp extends StatelessWidget {
                         TextButton.icon(
                           onPressed: onLock,
                           icon: const Icon(Icons.lock_outline, size: 16),
-                          label: const Text('Bloquear'),
+                          label: Text(lockLabel),
                         ),
                       ],
                     ),

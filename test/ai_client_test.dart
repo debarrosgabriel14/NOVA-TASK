@@ -7,6 +7,56 @@ import 'package:nova_task/core/ai_client.dart';
 
 void main() {
   test(
+    'Cadastro lembrado usa o PC e restaura somente a sessão HTTPS',
+    () async {
+      var registered = false;
+      final service = AiClient(
+        origin: Uri.parse('https://nova.example'),
+        nativeSession: true,
+        client: MockClient((r) async {
+          expect(r.url.path, '/api/register');
+          expect(jsonDecode(r.body), {
+            'username': 'alice',
+            'password': 'test-password',
+            'remember': true,
+          });
+          registered = true;
+          return http.Response(
+            '{}',
+            200,
+            headers: {
+              'set-cookie': 'nova_session=protected-token; Secure; HttpOnly',
+            },
+          );
+        }),
+      );
+      await service.login(
+        'alice',
+        'test-password',
+        register: true,
+        remember: true,
+      );
+      expect(registered, isTrue);
+      final copy = service.copySession();
+      service.close();
+      expect(copy.sessionCookie, 'nova_session=protected-token');
+      expect(
+        () => copy.restoreSession('nova_session=bad\r\nCookie: other'),
+        throwsFormatException,
+      );
+      copy.close();
+      final insecure = AiClient(
+        origin: Uri.parse('http://nova.example'),
+        nativeSession: true,
+      );
+      expect(
+        () => insecure.restoreSession('nova_session=protected-token'),
+        throwsFormatException,
+      );
+      insecure.close();
+    },
+  );
+  test(
     'Conversa envia contexto somente quando solicitado e preserva histórico',
     () async {
       final bodies = <Map<String, dynamic>>[];

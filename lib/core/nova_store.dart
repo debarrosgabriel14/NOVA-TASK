@@ -8,6 +8,7 @@ import 'local_repository.dart';
 import 'models.dart';
 import 'work_file.dart';
 import 'sync_controller.dart';
+import 'ai_client.dart';
 
 class NovaStore extends ChangeNotifier {
   NovaStore({LocalRepository? repository, DateTime Function()? now})
@@ -17,6 +18,10 @@ class NovaStore extends ChangeNotifier {
   final LocalRepository _repository;
   late final SyncController sync = SyncController(this);
   Map<String, dynamic>? syncCheckpoint;
+  // Mobile account ownership stays with the gate; tools get independent clients.
+  AiClient? Function()? mobileClientFactory;
+  Future<void> Function(AiClient, String)? persistMobileAccount;
+  String? mobileUsername;
   final DateTime Function() _now;
   List<TaskItem> _tasks = [];
   List<NoteItem> _notes = [];

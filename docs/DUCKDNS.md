@@ -13,7 +13,7 @@ O servidor do PC continua em `127.0.0.1:48676`. Contas, senhas derivadas e docum
 ## Configuração publicada
 
 - Site estático: `NOVA-TASK-Web`, serviço `srv-dca2s3t9el5s7381gdn0`, repositório `debarrosgabriel14/NOVA-TASK-Web`. O domínio DuckDNS permanece nesse site.
-- Ponte: `nova-task-bridge`, serviço `srv-dca34bmk1f9s738jvpdg`, plano **Free** confirmado no painel, publicada de `d99929c` no repositório `debarrosgabriel14/NOVA-TASK`.
+- Ponte: `nova-task-bridge`, serviço `srv-dca34bmk1f9s738jvpdg`, plano **Free** confirmado no painel, código no repositório `debarrosgabriel14/NOVA-TASK`.
 - Endereço da ponte: `https://nova-task-bridge.onrender.com`.
 - Em **Redirects/Rewrites** do site estático: Source `/api/*`, Destination `https://nova-task-bridge.onrender.com/api/*`, Action **Rewrite**. Não use Redirect: os clientes devem continuar no domínio DuckDNS.
 - `PUBLIC_ORIGIN=https://nova-task.duckdns.org` e `UPSTREAM_ORIGIN=https://lunchbox-resale-posture.ngrok-free.dev` na ponte. O Render fornece o endereço próprio do serviço por `RENDER_EXTERNAL_URL`.
@@ -27,9 +27,9 @@ Não use `Iniciar-com-HTTPS.cmd` nesta solução: esse é o modo legado de acess
 
 No PC, abra ngrok para a porta 48676 e **Iniciar-com-ngrok.cmd**. Na ponte, `UPSTREAM_ORIGIN` deve corresponder à URL HTTPS atual do ngrok. Se ela mudar, atualize a variável no Render e publique novamente.
 
-Use `https://nova-task.duckdns.org` no navegador e em **NOVA Connect → Servidor NOVA (HTTPS)**. Para Ollama, informe também esse endereço na conexão da NOVA IA. A versão móvel 0.6.1 já traz esse endereço como padrão. No 0.6, ele pode ser informado manualmente.
+Use `https://nova-task.duckdns.org` no navegador e na entrada do app 0.7. A mesma sessão conecta a sincronização e a NOVA IA. Perfis locais antigos podem ser vinculados pelo NOVA Connect.
 
-O cadastro continua disponível somente em localhost no PC. Não há senha padrão. A ponte verifica o domínio e a origem antes de encaminhar login ou alterações, bloqueia cadastro remoto e encaminha apenas o cookie de sessão NOVA ao destino fixo configurado.
+Na versão 0.7, o iniciador no modo ngrok habilita cadastro remoto por HTTPS. Criar conta no celular registra a conta no banco do PC antes de abrir o perfil local. Não há senha padrão. A ponte verifica domínio e origem e encaminha apenas o cookie NOVA ao destino fixo. O backend exige a opção explícita --allow-registration para cadastro remoto; sem ela, só permite cadastro local.
 
 ## Limites gratuitos e modo offline
 
@@ -44,4 +44,4 @@ O PC e o ngrok precisam estar ligados para login online, sincronização e Ollam
 - Registro A: https://render.com/docs/configure-other-dns
 - DuckDNS: https://www.duckdns.org/spec.jsp
 
-O código da ponte está em `hosting/bridge`. Testes: `node --test hosting/bridge/server.test.mjs` (8 casos). A interface pública respondeu 200; a API sem sessão respondeu 401 com `Cache-Control: no-store` e cache externo BYPASS. Login e sincronização devem sempre ser testados com contas descartáveis, preservando contas reais. Veja o relatório móvel 0.6.1 para o teste integrado.
+O código da ponte está em `hosting/bridge`. Testes: `node --test hosting/bridge/server.test.mjs` (9 casos). A interface pública respondeu 200; a API sem sessão respondeu 401 com `Cache-Control: no-store` e cache externo BYPASS. Login e sincronização devem sempre ser testados com contas descartáveis, preservando contas reais. Veja o relatório móvel 0.6.1 para o teste integrado.

@@ -59,9 +59,9 @@ test('forwards login only after exact origin validation and strips unrelated coo
   assert.match(response.headers['set-cookie'][0], /HttpOnly; Secure; SameSite=Strict/);
   assert.equal(response.headers['cache-control'], 'no-store');
 });
-test('rejects remote registration, other hosts, absent and foreign origins before upstream', async () => {
+test('rejects other hosts, absent and foreign origins before upstream', async () => {
   const start = count;
-  assert.equal((await call('/api/register', { origin: domain, body: '{}' })).status, 403);
+  assert.equal((await call('/api/register', { origin: 'https://evil.example', body: '{}' })).status, 403);
   assert.equal((await call('/', { host: 'evil.example' })).status, 421);
   assert.equal((await call('/api/login', { body: '{}' })).status, 403);
   assert.equal((await call('/api/login', { origin: 'https://evil.example', body: '{}' })).status, 403);
@@ -94,4 +94,10 @@ test('preserves a sync body larger than the login limit', async () => {
   const body = JSON.stringify({ document: { notes: [{ text: 'a'.repeat(110000) }] } });
   assert.equal((await call('/api/workspace', { origin: domain, body })).status, 200);
   assert.equal(last.body, body);
+});
+test('forwards authenticated-origin registration and remember choice to the PC', async () => {
+  const body = JSON.stringify({username:'newuser',password:'test-only-password',remember:true});
+  assert.equal((await call('/api/register', {origin:domain,body})).status,200);
+  assert.equal(last.path,'/api/register');
+  assert.equal(last.body,body);
 });

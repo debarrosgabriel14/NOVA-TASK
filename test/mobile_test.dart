@@ -12,6 +12,12 @@ import 'package:nova_task/core/mobile_vault.dart';
 import 'package:nova_task/core/nova_store.dart';
 import 'package:nova_task/core/local_repository.dart';
 import 'package:nova_task/features/mobile_gate.dart';
+import 'package:nova_task/core/remembered_account.dart';
+
+class NoSavedAccount extends RememberedAccount {
+  @override
+  Future<Map<String, dynamic>?> read() async => null;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -157,9 +163,13 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(const MobileGate());
+      await tester.pumpWidget(MobileGate(accountStorage: NoSavedAccount()));
       await tester.pumpAndSettle();
-      expect(find.text('Criar espaço local'), findsOneWidget);
+      expect(find.text('Entrar na mesma conta do PC'), findsOneWidget);
+      expect(find.text('Manter conectado neste aparelho'), findsOneWidget);
+      await tester.ensureVisible(find.text('Criar conta'));
+      await tester.tap(find.text('Criar conta'));
+      await tester.pumpAndSettle();
       expect(find.text('Confirmar senha'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

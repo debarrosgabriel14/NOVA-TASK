@@ -18,6 +18,12 @@ class _MobileAiState extends State<MobileAiTool> {
   bool busy = false;
   String message = '';
   @override
+  void initState() {
+    super.initState();
+    session = widget.store.mobileClientFactory?.call();
+  }
+
+  @override
   void dispose() {
     address.dispose();
     user.dispose();
@@ -91,6 +97,10 @@ class _MobileAiState extends State<MobileAiTool> {
 
   @override
   Widget build(BuildContext context) {
+    session ??= widget.store.mobileClientFactory?.call();
+    if (session != null && widget.store.mobileUsername != null) {
+      return AiChatTool(widget.store, client: session);
+    }
     if (session != null) {
       return Column(
         children: [
