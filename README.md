@@ -1,18 +1,18 @@
-# NOVA Task 0.6 · Web, Android e iOS
+# NOVA Task 0.7 · Web, Android e iOS
 
-A versão 0.6 corrige a validação do login Web e conecta tarefas, notas, arquivos e calendário à conta do servidor do PC. Consulte o [guia de sincronização](docs/SINCRONIZACAO-0.6.md) e os [resultados de validação](docs/VALIDACAO-0.6.md).
+A versão 0.7 usa a conta do PC na entrada do celular. Criar conta registra o usuário no servidor; Manter conectado guarda a sessão e a chave da cópia local no armazenamento protegido do aparelho, sem salvar a senha. Ao reabrir, o app funciona offline e reconecta automaticamente quando o PC estiver disponível. A NOVA IA usa a mesma conta.
 
-No Web, os dados sincronizam após entrar; no celular, abra **NOVA Connect** e conecte a mesma conta do servidor. As ferramentas continuam locais sem internet. O PC precisa estar ligado e acessível por HTTPS para o celular sincronizar. A sincronização não exige Ollama; a conversa generativa da NOVA IA exige.
+Consulte o [guia do celular 0.7](docs/CELULAR-0.7.md). Para um perfil de versões anteriores, escolha Abrir perfil antigo ou usar offline e vincule a conta em NOVA Connect. Dados locais não são apagados por Sair da conta.
 
-**No Windows, sem instalar Flutter:** extraia o pacote Web 0.6 inteiro e execute `Iniciar-local.cmd`. Crie a conta em `http://localhost:48676`. Para acesso pelo domínio, use `Iniciar-com-HTTPS.cmd` quando o HTTPS público estiver funcionando. Feche o iniciador anterior antes de abrir o novo. Os dados da conta permanecem na pasta local do NOVA.
+**Endereço em uso:** https://nova-task.duckdns.org. O PC executa ngrok e Iniciar-com-ngrok.cmd; o site e a ponte gratuitos no Render encaminham a API até ele, sem abrir portas no roteador. Veja o [guia DuckDNS](docs/DUCKDNS.md) e o [guia ngrok](docs/NGROK.md). O modo Caddy é legado e não faz parte desta configuração.
 
-Mini desktop em português para Android, iOS, Windows, Linux e Web. O [guia da suíte](docs/SUITE-0.3.md) descreve as ferramentas; a sincronização antiga por URL/token foi substituída pelo NOVA Connect autenticado. Os [recursos do celular 0.5](docs/CELULAR-0.5.md) continuam presentes.
+O PC precisa estar ligado para cadastro, login online, sincronização e Ollama. Uma cópia local já preparada continua disponível offline. A sincronização funciona com o app aberto; o Ollama só é necessário para a conversa generativa.
 
-Para usar o túnel ngrok já configurado no PC, abra `Iniciar-com-ngrok.cmd`. Consulte o [guia ngrok](docs/NGROK.md). O endereço HTTPS é detectado automaticamente e pode ser informado nos apps 0.6.
+Mini desktop em português para Android, iOS, Windows, Linux e Web. O [guia da suíte](docs/SUITE-0.3.md) descreve as ferramentas e o [guia de sincronização](docs/SINCRONIZACAO-0.6.md) documenta a reunião de dados e os conflitos. Instruções específicas de login 0.6 foram substituídas pelo guia 0.7.
 
 ## Começar pelo código
 
-Instale o [Flutter estável](https://docs.flutter.dev/install), adicione `flutter/bin` ao PATH e abra um terminal na pasta deste projeto, onde está `pubspec.yaml`. Confira a versão usada na entrega em [Validação](docs/VALIDACAO.md). Mantenha `pubspec.lock` para reproduzir as dependências.
+Instale o [Flutter](https://docs.flutter.dev/install) 3.50.1, adicione `flutter/bin` ao PATH e abra um terminal na pasta deste projeto, onde está `pubspec.yaml`. Confira a versão usada na entrega em [Validação](docs/VALIDACAO.md). Mantenha `pubspec.lock` para reproduzir as dependências.
 
 ```sh
 flutter doctor -v
@@ -34,13 +34,13 @@ python tool/prepare_web.py
 python tool/web_server.py
 ```
 
-Abra `http://localhost:48676` no navegador. O servidor Python fornece as contas e a ponte autenticada para Ollama. Não abra `index.html` diretamente nem use apenas um servidor de arquivos estáticos. A versão 0.4 deve ser servida na raiz do endereço.
+Abra `http://localhost:48676` no navegador. O servidor Python fornece as contas e a ponte autenticada para Ollama. Não abra `index.html` diretamente. Um site estático precisa encaminhar /api/* à ponte, como descrito no guia DuckDNS. Sirva a aplicação na raiz do endereço.
 
-Os dados ficam separados por conta e por origem do navegador (protocolo, endereço e porta). Depois da primeira entrada e do preparo do cache, o mesmo endereço abre offline. Ollama depende do PC ligado. Login não sincroniza dados entre dispositivos. HTTPS confiável é necessário no celular. Consulte os limites e passos no [guia Web](docs/WEB-0.4.md).
+Os dados ficam separados por conta e por origem do navegador (protocolo, endereço e porta). Depois da primeira entrada e do preparo do cache, o mesmo endereço abre offline. Ollama depende do PC ligado. O login inicia a sincronização da conta entre dispositivos. HTTPS confiável é necessário no celular. Consulte os limites e passos no [guia Web](docs/WEB-0.4.md).
 
 ### Android
 
-Prepare Android Studio, Android SDK, Command-line Tools e uma versão de Java compatível com o projeto; prefira o JDK fornecido pelo Android Studio. Instale pelo SDK Manager as versões de SDK/Build Tools solicitadas pelo Flutter e Gradle. Revise as licenças com `flutter doctor --android-licenses`. Conecte um aparelho com depuração USB ou inicie um emulador. [Preparação oficial Android](https://docs.flutter.dev/platform-integration/android/setup).
+Prepare Android Studio, Android SDK, Command-line Tools e Java 21 ou superior compatível com o Gradle deste projeto; prefira o JDK fornecido pelo Android Studio. Instale pelo SDK Manager as versões de SDK/Build Tools solicitadas pelo Flutter e Gradle. Revise as licenças com `flutter doctor --android-licenses`. Conecte um aparelho com depuração USB ou inicie um emulador. [Preparação oficial Android](https://docs.flutter.dev/platform-integration/android/setup).
 
 ```sh
 flutter devices
@@ -54,7 +54,7 @@ O APK de desenvolvimento é gerado em `build/app/outputs/flutter-apk/app-debug.a
 flutter build apk --release
 ```
 
-O arquivo correspondente é `build/app/outputs/flutter-apk/app-release.apk`. A configuração inicial pode usar a chave de desenvolvimento; um build `release` sozinho não representa assinatura de distribuição. Para publicar, configure seu identificador de aplicativo e sua própria assinatura, mantenha keystore e senhas fora do repositório e siga o [guia oficial de distribuição Android](https://docs.flutter.dev/deployment/android). O formato para Google Play normalmente será gerado por `flutter build appbundle` após essa configuração.
+O arquivo correspondente é `build/app/outputs/flutter-apk/app-release.apk`. Sem SDK local, o workflow **APK Android** compila em Ubuntu no GitHub; esse artefato usa a chave temporária do runner e deve ser assinado com a chave original antes de atualizar uma instalação anterior. Nunca envie a chave privada ao repositório. A configuração inicial pode usar a chave de desenvolvimento; um build `release` sozinho não representa assinatura de distribuição. Para publicar, configure seu identificador de aplicativo e sua própria assinatura, mantenha keystore e senhas fora do repositório e siga o [guia oficial de distribuição Android](https://docs.flutter.dev/deployment/android). O formato para Google Play normalmente será gerado por `flutter build appbundle` após essa configuração.
 
 ### Windows
 
@@ -73,7 +73,7 @@ Compile em Linux. Em Ubuntu/Debian, instale as bibliotecas de desenvolvimento ex
 
 ```sh
 sudo apt-get update
-sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev
+sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev libsecret-1-dev
 flutter doctor -v
 flutter run -d linux
 flutter build linux --release
